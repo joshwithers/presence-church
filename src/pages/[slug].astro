@@ -26,7 +26,7 @@ const outline = headings.filter(h => h.depth === 2).slice(0,7);
 const related = sections.find(s => s.title === section)?.links.filter(l => l[1] !== '/'+entry.id).slice(0,4)
   ?? [['Our locations','/#locations'], ['Your next step','/next'], ['Contact us','/visitus']];
 ---
-<Base path={'/'+entry.id} title={campus ? 'Presence Church ' + title : title} description={entry.data.description} graph={campus ? [churchSchema(campus)] : []}>
+<Base path={'/'+entry.id} title={campus ? title + ' campus' : title} description={entry.data.description} graph={campus ? [churchSchema(campus)] : []}>
   <Header {title} {section} location={!!campus} />
   {campus && <section class="shell campus-visit" aria-label="Plan your visit">
     <div class="visit-facts"><p class="meta">{campus.data.region}</p><h2>Sunday service{campus.id === 'updates' ? 's' : ''}</h2>

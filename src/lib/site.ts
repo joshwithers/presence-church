@@ -25,9 +25,9 @@ export function churchSchema(c: Campus) {
   const d = c.data, url = canonicalSite + '/' + c.id;
   return {
     '@type': 'Church', '@id': url + '#church', name: 'Presence Church ' + d.name,
-    description: d.description, url, email: d.email, telephone: d.telephone,
-    parentOrganization: { '@id': canonicalSite + '/#organisation' }, hasMap: directions(c),
-    address: { '@type':'PostalAddress', streetAddress:d.street, addressLocality:d.locality, addressRegion:d.state, postalCode:d.postcode, addressCountry:d.country },
+    description: d.description, url, telephone: d.telephone,
+    hasMap: directions(c),
+    address: { '@type':'PostalAddress', email:d.email, streetAddress:d.street, addressLocality:d.locality, addressRegion:d.state, postalCode:d.postcode, addressCountry:d.country },
     geo: { '@type':'GeoCoordinates', latitude:d.latitude, longitude:d.longitude },
   };
 }

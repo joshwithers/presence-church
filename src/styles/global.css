@@ -56,6 +56,8 @@ summary::-webkit-details-marker { display:none; }
 .section-display,.page-title,.banner-heading { font-weight:700; line-height:.88; letter-spacing:-.065em; text-transform:uppercase; text-wrap:balance; }
 .section-display {font-size:clamp(3rem,7.8vw,8rem);}
 .campus-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(.8rem,1.4vw,1.5rem);}
+.campus-tile {display:block;}
+.campus-advisory {display:inline-block;margin-top:.4rem;font-size:.81rem;text-decoration:underline;text-underline-offset:.2em;}
 .campus-image {overflow:hidden;}
 .campus-image img {aspect-ratio:1.7;object-fit:cover; width:100%; filter:grayscale(1);transition:filter .25s;}
 .campus-tile:hover img,.campus-tile:focus-visible img {filter:grayscale(0);}
