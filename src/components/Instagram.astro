@@ -5,6 +5,35 @@ import { photo } from '@/lib/photos';
 ---
 <div class="gallery">{posts.map(post => {
   const {src,alt} = photo(post.photo);
-  return <a href={post.href} aria-label={post.caption || alt}><Image {src} {alt} widths={[240,480]} sizes="(min-width: 768px) 220px, 45vw" loading="lazy" /></a>;
+  return <a href={post.href} data-reel={post.embed} class={post.embed ? 'reel-link' : undefined} aria-label={post.embed ? 'Play video: ' + alt : post.caption || alt}>
+    <Image {src} {alt} widths={[240,480]} sizes="(min-width: 768px) 220px, 45vw" loading="lazy" />
+    {post.embed && <span class="reel-play" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor"><path d="m6 3 11 7-11 7z"/></svg></span>}
+  </a>;
 })}</div>
 <a href="https://www.instagram.com/presencechurchau">See the latest on Instagram</a>
+<dialog class="reel-dialog" aria-label="Presence Church Instagram video">
+  <form method="dialog"><button class="pill dark" autofocus>Close video</button></form>
+  <div class="reel-player"></div>
+  <a class="reel-original">Watch on Instagram</a>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.reel-dialog');
+  if (dialog && typeof dialog.showModal === 'function') {
+    const player = dialog.querySelector<HTMLElement>('.reel-player')!;
+    const original = dialog.querySelector<HTMLAnchorElement>('.reel-original')!;
+    document.querySelectorAll<HTMLAnchorElement>('a[data-reel]').forEach(link => {
+      link.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        const frame = document.createElement('iframe');
+        frame.title = link.getAttribute('aria-label') || 'Presence Church video';
+        frame.src = link.dataset.reel!;
+        frame.allow = 'fullscreen; encrypted-media';
+        player.replaceChildren(frame);
+        original.href = link.href;
+        dialog.showModal();
+      });
+    });
+    dialog.addEventListener('close', () => player.replaceChildren());
+  }
+</script>

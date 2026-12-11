@@ -138,3 +138,10 @@ summary::-webkit-details-marker { display:none; }
 .poster-marker:hover svg {transform:translate(.1em,.1em);}
 .visit-banner {background:#101938 url('/media/electric-field.webp') center/cover;}
 .banner-content {position:relative;z-index:1;}
+.reel-link {position:relative;}
+.reel-play {position:absolute;inset:auto .5rem .5rem auto;border-radius:50%;padding:.6rem;background:var(--color-primary);color:white;}
+.reel-dialog {position:fixed;inset:0;margin:auto;width:min(94vw,32rem);max-height:95svh;overflow:auto;background:white;color:var(--color-primary);padding:1rem;}
+.reel-dialog::backdrop {background:rgb(0 0 0/.78);}
+.reel-dialog form {margin:0 0 .7rem;}
+.reel-player iframe {display:block;width:100%;height:min(60svh,40rem);border:0;}
+.reel-original {display:inline-block;margin-top:.65rem;}
