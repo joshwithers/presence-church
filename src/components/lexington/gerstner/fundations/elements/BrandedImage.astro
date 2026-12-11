@@ -1,0 +1,147 @@
+---
+/* A grayscale photo with square cut-outs laid over it, like a Swiss poster.
+   The cut-outs take the section's ground, so the photo seems to dissolve
+   into the page: `ground="light"` on white sections, `ground="dark"` on
+   bg-primary sections. Size the wrapper with `class` (aspect, width,
+   height); the photo fills it.
+
+   Patterns: each one is a list of rows, one character per square:
+   "x" cut-out, "." empty. The row length sets the grid (4 or 6 squares
+   across), so square size follows the image width.
+
+   - To move a square, move its "x" inside the string: "..x." to "...x"
+     shifts it one column right. Keep every row the same length.
+
+   - The last string is the bottom row of the image; rows stack upwards.
+     On wide, short images the top rows fall outside the image and don't
+     show, so put the squares you want seen in the last rows.
+
+   - `pattern={n}` picks patterns[n], counting from 0; numbers past the
+     end wrap round. Edit a pattern here and every image using it changes.
+
+   Motion: the empty squares also cover the photo on load and drop out in a
+   random order as it scrolls into view (Motion.astro, [data-dissolve]). The
+   grid is padded to 12 rows so the cover reaches the top of tall images.
+
+   Hover: every branded image brings back the photo's colour square by square under the
+   cursor, on the same grid, then lets it fade back to grey. Pass
+   `reveal={false}` to keep one image grey.
+
+   Size: pass `sizes` with the image's rendered width so phones get a
+   smaller file ("(min-width: 768px) 25vw, 50vw" for a four column grid).
+   The first image on screen takes `loading="eager"` and
+   `fetchpriority="high"`. */
+import { Image } from "astro:assets";
+const {
+  src,
+  alt,
+  width,
+  height,
+  loading = "lazy",
+  fetchpriority,
+  sizes = "(min-width: 1024px) 50vw, 100vw",
+  pattern = 0,
+  ground = "light",
+  reveal = true,
+  class: className,
+} = Astro.props;
+const widths = [400, 800, 1200].filter((w) => w < width).concat(width);
+const patterns = [
+  ["x...", "...x", "x...", "xx.."],
+  ["..x.", ".x..", "x...", "x.xx"],
+  ["...x", "x...", ".x.x", "..xx"],
+  ["....x.", ".....x", "......", ".x..x.", "xx...x", "x....."],
+  ["x.....", "...x..", "x...x.", ".x....", "xx..xx"],
+  ["..x...", "x....x", "....x.", "x..xx."],
+  ["...x", "..x.", "x...", "...x", "x.xx"],
+  ["x...", ".x..", "...x", "x...", ".xx."],
+  ["..xx", "...x", ".x..", "x..x", "xx.."],
+];
+const rows = patterns[pattern % patterns.length];
+const across = rows[0].length;
+const filler = Array(Math.max(0, 12 - rows.length)).fill(".".repeat(across));
+const cells = [...filler, ...rows].join("").split("");
+const cols = { 4: "grid-cols-4", 6: "grid-cols-6" }[across];
+const cutout = ground === "dark" ? "bg-primary" : "bg-background";
+---
+
+<div class:list={["relative overflow-hidden", className]} data-colour-reveal={reveal ? across : undefined}>
+  <Image
+    src={src}
+    alt={alt}
+    width={width}
+    height={height}
+    widths={widths}
+    sizes={sizes}
+    loading={loading}
+    fetchpriority={fetchpriority}
+    class="absolute inset-0 size-full object-cover grayscale"
+  />
+  {reveal && <canvas class="pointer-events-none absolute inset-0 size-full" aria-hidden="true" />}
+  <div class:list={["absolute inset-0 grid content-end", cols]} aria-hidden="true" data-dissolve>
+    {
+      cells.map((cell) =>
+        cell === "x" ? (
+          <div class:list={["aspect-square", cutout]} />
+        ) : (
+          <div class:list={["aspect-square opacity-0", cutout]} data-cell />
+        ),
+      )
+    }
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-colour-reveal]").forEach((root) => {
+    if (matchMedia("(prefers-reduced-motion: reduce), (hover: none)").matches) return;
+    const image = root.querySelector("img");
+    const canvas = root.querySelector("canvas");
+    const context = canvas?.getContext("2d");
+    if (!image || !canvas || !context) return;
+
+    const across = Number(root.dataset.colourReveal);
+    const lit = new Map<number, number>();
+    let width = 0;
+    let height = 0;
+    let size = 0;
+    let frame = 0;
+
+    const resize = () => {
+      const scale = Math.min(window.devicePixelRatio, 2);
+      width = root.clientWidth;
+      height = root.clientHeight;
+      size = width / across;
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+    };
+    new ResizeObserver(resize).observe(root);
+
+    const draw = () => {
+      context.clearRect(0, 0, width, height);
+      const cover = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+      const left = (width - image.naturalWidth * cover) / 2;
+      const top = (height - image.naturalHeight * cover) / 2;
+      lit.forEach((glow, index) => {
+        const x = (index % across) * size;
+        const y = height - (Math.floor(index / across) + 1) * size;
+        context.globalAlpha = Math.min(glow, 1);
+        context.drawImage(image, (x - left) / cover, (y - top) / cover, size / cover, size / cover, x, y, size, size);
+        const next = glow - 0.025;
+        if (next > 0) lit.set(index, next);
+        else lit.delete(index);
+      });
+      frame = lit.size ? requestAnimationFrame(draw) : 0;
+    };
+
+    root.addEventListener("pointermove", (event) => {
+      if (!image.complete || !image.naturalWidth || !size) return;
+      const box = root.getBoundingClientRect();
+      const column = Math.floor((event.clientX - box.left) / size);
+      const row = Math.floor((box.bottom - event.clientY) / size);
+      if (column < 0 || column >= across || row < 0) return;
+      lit.set(row * across + column, 1.8);
+      if (!frame) frame = requestAnimationFrame(draw);
+    });
+  });
+</script>

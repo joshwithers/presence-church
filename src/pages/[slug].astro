@@ -1,0 +1,45 @@
+---
+import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '@/layouts/Base.astro';
+import Header from '@/components/lexington/gerstner/sections/visit/Header.astro';
+import { churchSchema, directions, sections } from '@/lib/site';
+import { photo } from '@/lib/photos';
+import ChurchForm from '@/components/ChurchForm.astro';
+import Photo from '@/components/Photo.astro';
+import Newsletter from '@/components/Newsletter.astro';
+import Gallery from '@/components/Gallery.astro';
+import Disc from '@/components/Disc.astro';
+import YouTube from '@/components/YouTube.astro';
+import PayPal from '@/components/PayPal.astro';
+import Instagram from '@/components/Instagram.astro';
+export async function getStaticPaths() {
+  const entries = [...await getCollection('pages'), ...await getCollection('locations')];
+  return entries.map(entry => ({params:{slug:entry.id},props:{entry}}));
+}
+const { entry } = Astro.props;
+const campus = entry.collection === 'locations' ? entry : undefined;
+const title = entry.collection === 'locations' ? entry.data.name : entry.data.title;
+const section = entry.collection === 'locations' ? 'Locations' : entry.data.group;
+const { Content, headings } = await render(entry);
+const outline = headings.filter(h => h.depth === 2).slice(0,7);
+const related = sections.find(s => s.title === section)?.links.filter(l => l[1] !== '/'+entry.id).slice(0,4)
+  ?? [['Our locations','/#locations'], ['Your next step','/next'], ['Contact us','/visitus']];
+---
+<Base path={'/'+entry.id} title={campus ? 'Presence Church ' + title : title} description={entry.data.description} graph={campus ? [churchSchema(campus)] : []}>
+  <Header {title} {section} location={!!campus} />
+  {campus && <section class="shell campus-visit" aria-label="Plan your visit">
+    <div class="visit-facts"><p class="meta">{campus.data.region}</p><h2>Sunday service{campus.id === 'updates' ? 's' : ''}</h2>
+      <p class="service-time">{campus.data.sunday}</p>
+      <address>{campus.data.street}<br/>{campus.data.locality}{campus.data.country==='AU' && ', '+campus.data.state+' '+campus.data.postcode}</address>
+      <a class="pill light" href={directions(campus)}>Get directions <span aria-hidden="true">↗</span></a>
+      {campus.id === 'updates' && <a class="season-link" href="#christmas-at-presence">Christmas and summer service times ↓</a>}
+    </div><Image src={photo(campus.data.photo).src} alt={campus.data.photoAlt} widths={[480,900,1200]} sizes="(min-width: 768px) 52vw, 100vw" loading="eager" />
+  </section>}
+  <div class="shell reading-grid">
+    <aside class="article-nav"><p class="meta">{outline.length > 1 ? 'On this page' : 'Explore'}</p>
+      <nav aria-label={outline.length > 1 ? 'On this page' : 'Related pages'}>{outline.length > 1 ? outline.map(h => <a href={'#'+h.slug}>{h.text}</a>) : related.map(([label,href]) => <a href={href}>{label}</a>)}</nav>
+    </aside>
+    <article class="prose"><Content components={{ ChurchForm, Photo, Newsletter, Gallery, Disc, YouTube, PayPal, Instagram }} /></article>
+  </div>
+</Base>

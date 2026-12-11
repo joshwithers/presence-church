@@ -1,0 +1,6 @@
+{
+  "extends": "astro/tsconfigs/base",
+  "compilerOptions": { "paths": { "@/*": ["./src/*"] } },
+  "include": [".astro/types.d.ts", "src/**/*"],
+  "exclude": ["dist", "archive"]
+}

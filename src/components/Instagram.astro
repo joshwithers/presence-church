@@ -1,0 +1,10 @@
+---
+import posts from '@/data/instagram.json';
+import { Image } from 'astro:assets';
+import { photo } from '@/lib/photos';
+---
+<div class="gallery">{posts.map(post => {
+  const {src,alt} = photo(post.photo);
+  return <a href={post.href} aria-label={post.caption || alt}><Image {src} {alt} widths={[240,480]} sizes="(min-width: 768px) 220px, 45vw" loading="lazy" /></a>;
+})}</div>
+<a href="https://www.instagram.com/presencechurchau">See the latest on Instagram</a>

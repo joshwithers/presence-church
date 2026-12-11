@@ -1,0 +1,12 @@
+---
+import { Image } from 'astro:assets';
+import galleries from '@/data/galleries.json';
+import { photo } from '@/lib/photos';
+const { name } = Astro.props as { name: keyof typeof galleries };
+---
+<div class="gallery">
+  {galleries[name].map(key => {
+    const {src, alt} = photo(key);
+    return <a href={src.src} aria-label={'View photo: ' + alt}><Image {src} {alt} widths={[300,600]} sizes="(min-width: 768px) 230px, 45vw" loading="lazy" /></a>;
+  })}
+</div>

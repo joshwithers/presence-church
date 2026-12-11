@@ -1,0 +1,66 @@
+{
+  "2026pf": {
+    "action": "https://presence.us4.list-manage.com/subscribe/post?u=dc913c0bf6f0425da284fc051&id=faf2600d0f&f_id=007edcedf0",
+    "fields": [
+      {
+        "name": "EMAIL",
+        "label": "Email address",
+        "required": true
+      }
+    ],
+    "trap": "b_dc913c0bf6f0425da284fc051_faf2600d0f"
+  },
+  "enewsletter": {
+    "action": "https://presence.us4.list-manage.com/subscribe/post?u=dc913c0bf6f0425da284fc051&id=e699fa043e",
+    "fields": [
+      {
+        "name": "EMAIL",
+        "label": "Email address",
+        "required": true
+      },
+      {
+        "name": "FNAME",
+        "label": "First name",
+        "required": false
+      },
+      {
+        "name": "LNAME",
+        "label": "Last name",
+        "required": false
+      }
+    ],
+    "trap": "b_dc913c0bf6f0425da284fc051_e699fa043e"
+  },
+  "parents": {
+    "action": "https://presence.us4.list-manage.com/subscribe/post?u=dc913c0bf6f0425da284fc051&id=368e2c96af&f_id=003f77ebf0",
+    "fields": [
+      {
+        "name": "EMAIL",
+        "label": "Email address",
+        "required": true
+      }
+    ],
+    "trap": "b_dc913c0bf6f0425da284fc051_368e2c96af"
+  },
+  "pbm": {
+    "action": "https://presence.us4.list-manage.com/subscribe/post?u=dc913c0bf6f0425da284fc051&id=69bcdaed2c&f_id=0055dfedf0",
+    "fields": [
+      {
+        "name": "EMAIL",
+        "label": "Email address",
+        "required": true
+      },
+      {
+        "name": "FNAME",
+        "label": "First name",
+        "required": true
+      },
+      {
+        "name": "LNAME",
+        "label": "Last name",
+        "required": true
+      }
+    ],
+    "trap": "b_dc913c0bf6f0425da284fc051_69bcdaed2c"
+  }
+}

@@ -1,0 +1,19 @@
+---
+import Wrapper from '../../fundations/containers/Wrapper.astro';
+import Text from '../../fundations/elements/Text.astro';
+import { Image } from 'astro:assets';
+import { photo } from '@/lib/photos';
+import type { Campus } from '@/lib/site';
+const { campuses } = Astro.props as { campuses: Campus[] };
+---
+<section id="locations" class="campuses"><Wrapper variant="standard">
+  <div class="section-intro"><p class="meta">Sunday gatherings</p><Text tag="h2" variant="display3XL" class="section-display">Our locations</Text></div>
+  <div class="campus-grid">{campuses.map(c => {
+    const {src,alt} = photo(c.data.photo);
+    return <a href={'/'+c.id} class="campus-tile">
+      <div class="campus-image"><Image {src} {alt} widths={[360,640,900]} sizes="(min-width: 768px) 32vw, 100vw" loading="lazy" /></div>
+      <div class="campus-location"><h3>{c.data.name}</h3><span aria-hidden="true">↗</span></div>
+      <p>{c.data.sunday} <span>· {c.data.locality}</span></p>
+    </a>;
+  })}</div>
+</Wrapper></section>

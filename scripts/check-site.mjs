@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { parse } from 'parse5';
+
+const root = path.resolve('dist');
+const origin = 'https://www.presence.org.au';
+const redirects = new Map((await readFile(path.join(root, '_redirects'), 'utf8')).trim().split('\n').map(line => line.trim().split(/\s+/).slice(0, 2)));
+const pages = new Map();
+const targets = [];
+const titles = new Set();
+const files = new Set();
+
+async function inventory(directory) {
+  for (const item of await readdir(directory, { withFileTypes: true })) {
+    const file = path.join(directory, item.name);
+    if (item.isDirectory()) await inventory(file);
+    else files.add('/' + path.relative(root, file).split(path.sep).join('/'));
+  }
+}
+function elements(node, output = []) {
+  if (node.tagName) output.push({ name: node.tagName, attr: Object.fromEntries(node.attrs.map(a => [a.name, a.value])), children: node.childNodes });
+  for (const child of node.childNodes || []) elements(child, output);
+  return output;
+}
+await inventory(root);
+for (const file of [...files].filter(f => f.endsWith('.html'))) {
+  const route = file === '/index.html' ? '/' : file.slice(0, -5);
+  const nodes = elements(parse(await readFile(path.join(root, file), 'utf8')));
+  assert.equal(nodes.filter(n => n.name === 'h1').length, 1, route + ' needs one main heading');
+  const title = nodes.find(n => n.name === 'title')?.children[0]?.value;
+  assert(title && !titles.has(title), 'Missing or repeated title on ' + route);
+  titles.add(title);
+  assert(nodes.some(n => n.attr.name === 'description' && n.attr.content), 'Missing description on ' + route);
+  assert(nodes.some(n => n.attr.rel === 'canonical' && n.attr.href === origin + route), 'Incorrect canonical on ' + route);
+  const schema = JSON.parse(nodes.find(n => n.attr.type === 'application/ld+json').children[0].value)['@graph'];
+  const churches = schema.filter(n => n['@type'] === 'Church');
+  if (route === '/') assert.equal(churches.length, 3);
+  if (['/updates','/toowoomba','/philippines'].includes(route)) assert.equal(churches.length, 1);
+  for (const c of churches) {
+    assert(c.address.streetAddress && c.address.addressCountry && c.url, 'Incomplete church address');
+    assert(Number.isFinite(c.geo.latitude) && Number.isFinite(c.geo.longitude), 'Missing church coordinates');
+  }
+  const ids = new Set();
+  for (const n of nodes) {
+    if (n.attr.id) {
+      assert(!ids.has(n.attr.id), 'Repeated id on ' + route + ': ' + n.attr.id);
+      ids.add(n.attr.id);
+    }
+    if (n.name === 'img') assert('alt' in n.attr && n.attr.width && n.attr.height, 'Image needs alt text and dimensions on ' + route);
+    for (const attr of ['href','src','poster','action']) {
+      if (n.attr[attr]) targets.push([route, n.attr[attr]]);
+    }
+    if (n.attr.srcset) for (const candidate of n.attr.srcset.split(',')) targets.push([route, candidate.trim().split(/\s+/)[0]]);
+  }
+  pages.set(route, ids);
+}
+for (const [from, target] of targets) {
+  const u = new URL(target, origin + from);
+  if (u.origin !== origin) continue;
+  assert(pages.has(u.pathname) || files.has(u.pathname) || redirects.has(u.pathname), 'Missing target from ' + from + ': ' + target);
+  if (u.hash && pages.has(u.pathname)) assert(pages.get(u.pathname).has(decodeURIComponent(u.hash.slice(1))), 'Missing anchor from ' + from + ': ' + target);
+}
+for (const [, target] of redirects) if (target.startsWith('/')) assert(pages.has(target), 'Missing redirect destination ' + target);
+const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
+for (const route of pages.keys()) if (route !== '/404') assert(sitemap.includes('<loc>' + origin + route + '</loc>'), 'Missing sitemap entry ' + route);
+for (const file of files) assert((await stat(path.join(root,file))).size <= 25 * 1024 * 1024, 'Asset exceeds Worker limit: ' + file);
+console.log('Verified ' + pages.size + ' HTML pages, ' + targets.length + ' link and asset references, ' + redirects.size + ' redirects and three church locations.');

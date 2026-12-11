@@ -1,0 +1,5 @@
+---
+const { video, title, start = 0 } = Astro.props;
+---
+<iframe class="video-player" title={title} loading="lazy" src={'https://www.youtube-nocookie.com/embed/' + video + '?start=' + start} allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+<a href={'https://www.youtube.com/watch?v=' + video + '&t=' + start}>Watch on YouTube</a>

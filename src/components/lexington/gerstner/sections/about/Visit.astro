@@ -1,0 +1,14 @@
+---
+import Text from '../../fundations/elements/Text.astro';
+import Shader from '../../fundations/elements/Shader.astro';
+import Wrapper from '../../fundations/containers/Wrapper.astro';
+---
+<section class="visit-banner relative isolate bg-primary text-primary-foreground">
+  <Shader palette="electric" />
+  <Wrapper variant="standard" class="banner-content">
+    <div class="banner-meta"><span class="meta">Next steps</span><span class="meta">Presence Church</span></div>
+    <div class="banner-base"><Text tag="h2" variant="display4XL" class="banner-heading">Love.<br/>Grow. Build.</Text>
+      <div><p>Wherever you’re at, we want to meet you there and walk with you.</p><a class="pill light" href="/next">Find your next step <span aria-hidden="true">↗</span></a></div>
+    </div>
+  </Wrapper>
+</section>

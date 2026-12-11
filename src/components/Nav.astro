@@ -1,0 +1,30 @@
+---
+import Brand from './Brand.astro';
+import { sections } from '@/lib/site';
+---
+<header class="site-header">
+  <div class="shell nav-bar">
+    <Brand />
+    <nav class="primary-nav" aria-label="Primary">
+      <a href="/#locations">Locations</a><a href="/about-us">Our church</a><a href="/inservice">What’s on</a><a href="/give">Give</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="pill dark visit-link" href="/#locations">Plan a visit <span aria-hidden="true">↗</span></a>
+      <details class="site-menu">
+        <summary aria-label="Site menu"><span class="menu-lines" aria-hidden="true"></span><span>Menu</span></summary>
+        <nav aria-label="Site directory" class="menu-panel"><div class="shell menu-grid">{sections.map(group => <div><p class="meta">{group.title}</p><ul>{group.links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}</ul></div>)}</div></nav>
+      </details>
+    </div>
+  </div>
+</header>
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('.site-menu');
+  if (menu) {
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary')?.focus(); }
+    });
+    document.addEventListener('click', e => {
+      if (e.target instanceof Element && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false;
+    });
+  }
+</script>

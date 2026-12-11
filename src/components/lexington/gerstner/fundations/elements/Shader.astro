@@ -1,0 +1,236 @@
+---
+// Shader
+// A holographic, marbled field seen through fluted glass, drawn in WebGL
+// behind a block. Warped colour bands cycle through the four colours, and
+// each glass rib splits them into red, green and blue fringes. Place it
+// inside a parent with `relative isolate`; it fills the parent and sits
+// behind the content.
+//
+// Colours: pick a saved palette with `palette`, or pass four CSS colours
+// (hex, oklch, rgb) to `colors`; the bands cycle through them in order.
+// <Shader palette="ember" />      warm neon: wine, pink, red-orange, amber
+// <Shader palette="electric" />   blues: navy, electric blue, cyan, ice
+// <Shader palette="sorbet" />     deep teal, aqua, peach, cream
+// <Shader palette="chrome" />     metal: ink, steel, silver, a warm glint
+// <Shader palette="moss" />       forest, leaf green, lime, sand
+// <Shader palette="dusk" />       plum, violet, lilac, a warm orange glint
+// <Shader palette="citrus" />     olive, chartreuse, yellow, tangerine
+// <Shader palette="rust" />       oxblood, brick, terracotta, bone
+// <Shader palette="poster" />     ink, navy, signal red, paper
+// <Shader palette="rose" />       aubergine, mauve, rose, blush
+// <Shader palette="glacier" />    slate, blue-grey, frost, snow
+// <Shader palette="sand" />       umber, clay, sand, cream
+// <Shader colors={["#2a0014", "#ff0a6c", "#ff3d00", "#ffae00"]} />
+// Add your own palette to `palettes.ts` to reuse it by name.
+// The troughs sink into --color-primary. Without WebGL the parent's own
+// background shows.
+//
+// Fade it with Tailwind mask classes if needed, e.g.
+// class="mask-t-from-35% mask-t-to-70%" fades it out towards the top.
+//
+// The field swirls away from the pointer as it moves over the block.
+// Reduced motion draws one still frame. Offscreen, it stops rendering.
+// A hidden canvas (a closed menu panel) only starts WebGL once it is first
+// shown, since browsers cap a page at about 16 live contexts.
+import { palettes, type Colors, type Palette } from "@/components/lexington/gerstner/fundations/elements/palettes";
+interface Props {
+  palette?: Palette;
+  colors?: Colors;
+  class?: string;
+}
+const { palette = "ember", colors = palettes[palette], class: className } = Astro.props;
+---
+
+<canvas
+  data-shader={JSON.stringify(colors)}
+  aria-hidden="true"
+  class:list={["pointer-events-none absolute inset-0 -z-10 size-full opacity-0 transition-opacity duration-700", className]}
+></canvas>
+
+<script>
+  const vertex = `
+    attribute vec2 position;
+    void main() { gl_Position = vec4(position, 0.0, 1.0); }
+  `;
+
+  const fragment = `
+    precision highp float;
+    uniform vec2 uResolution;
+    uniform float uTime;
+    uniform vec3 uColors[4];
+    uniform vec3 uGround;
+    uniform vec2 uPointer;
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+    float noise(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      vec2 u = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                 mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+    }
+
+    float fbm(vec2 p) {
+      float value = 0.0;
+      float amplitude = 0.5;
+      mat2 turn = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 4; i++) {
+        value += amplitude * noise(p);
+        p = turn * p * 2.03;
+        amplitude *= 0.5;
+      }
+      return value;
+    }
+
+    float field(vec2 frag, float unit, float t) {
+      vec2 p = frag / unit * 1.6;
+      vec2 away = (frag - uPointer) / unit;
+      p += away * 1.5 * exp(-dot(away, away) * 5.0);
+      vec2 q = vec2(fbm(p + t * 0.3), fbm(p + vec2(5.2, 1.3) - t * 0.2));
+      vec2 r = vec2(fbm(p + 3.0 * q + vec2(1.7, 9.2) + t * 0.5),
+                    fbm(p + 3.0 * q + vec2(8.3, 2.8) - t * 0.4));
+      return fbm(p + 3.0 * r) + 0.5 * length(q);
+    }
+
+    vec3 pick(float i) {
+      if (i < 0.5) return uColors[0];
+      if (i < 1.5) return uColors[1];
+      if (i < 2.5) return uColors[2];
+      return uColors[3];
+    }
+
+    vec3 palette(float x) {
+      x = fract(x) * 4.0;
+      float i = floor(x);
+      float blend = smoothstep(0.0, 1.0, fract(x));
+      return mix(pick(i), pick(mod(i + 1.0, 4.0)), blend);
+    }
+
+    void main() {
+      float unit = min(uResolution.x, uResolution.y);
+      float t = uTime * 0.15;
+
+      float ribWidth = unit * 0.03;
+      float rib = fract(gl_FragCoord.x / ribWidth);
+      vec2 frag = gl_FragCoord.xy + vec2((rib - 0.5) * ribWidth * 1.6, 0.0);
+      vec2 split = vec2((rib - 0.5) * ribWidth * 0.5, 0.0);
+
+      float bands = 1.3;
+      float fR = field(frag + split, unit, t);
+      float fG = field(frag, unit, t);
+      float fB = field(frag - split, unit, t);
+
+      vec3 color = vec3(palette(fR * bands + t).r, palette(fG * bands + t).g, palette(fB * bands + t).b);
+      color = mix(uGround, color, 0.45 + 0.55 * smoothstep(0.3, 1.1, fG));
+      color *= 0.8 + 0.2 * sin(rib * 3.1416);
+
+      color += (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.02;
+      gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+    }
+  `;
+
+  const rgb = (value: string) => {
+    const probe = document.createElement("canvas").getContext("2d");
+    if (!probe) return [0, 0, 0];
+    probe.fillStyle = value;
+    probe.fillRect(0, 0, 1, 1);
+    const [red, green, blue] = probe.getImageData(0, 0, 1, 1).data;
+    return [red / 255, green / 255, blue / 255];
+  };
+
+  const compile = (gl: WebGLRenderingContext, type: number, source: string) => {
+    const shader = gl.createShader(type)!;
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    return shader;
+  };
+
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const start = (canvas: HTMLCanvasElement) => {
+    const gl = canvas.getContext("webgl", { antialias: false, alpha: false });
+    if (!gl) return;
+
+    const program = gl.createProgram()!;
+    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertex));
+    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragment));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const position = gl.getAttribLocation(program, "position");
+    gl.enableVertexAttribArray(position);
+    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+    const resolution = gl.getUniformLocation(program, "uResolution");
+    const time = gl.getUniformLocation(program, "uTime");
+    const colors: string[] = JSON.parse(canvas.dataset.shader ?? "[]");
+    gl.uniform3fv(gl.getUniformLocation(program, "uColors"), colors.flatMap(rgb));
+    const ground = getComputedStyle(document.documentElement).getPropertyValue("--color-primary").trim();
+    gl.uniform3fv(gl.getUniformLocation(program, "uGround"), rgb(ground));
+
+    const pointer = gl.getUniformLocation(program, "uPointer");
+    const target = { x: -9999, y: -9999 };
+    const current = { x: -9999, y: -9999 };
+    window.addEventListener("pointermove", (event) => {
+      const box = canvas.getBoundingClientRect();
+      // A hidden canvas (a closed menu panel) has no size; skip it so the
+      // pointer never becomes NaN, which would flatten the field for good.
+      if (!box.width || !box.height) return;
+      const scale = canvas.width / box.width;
+      target.x = (event.clientX - box.left) * scale;
+      target.y = (box.bottom - event.clientY) * scale;
+      if (current.x < -999) Object.assign(current, target);
+    });
+
+    const draw = (now: number) => {
+      current.x += (target.x - current.x) * 0.06;
+      current.y += (target.y - current.y) * 0.06;
+      gl.uniform2f(pointer, current.x, current.y);
+      gl.uniform1f(time, now / 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+
+    const resize = () => {
+      const scale = Math.min(window.devicePixelRatio, 1.5);
+      canvas.width = Math.round(canvas.clientWidth * scale);
+      canvas.height = Math.round(canvas.clientHeight * scale);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(resolution, canvas.width, canvas.height);
+      if (still) draw(0);
+    };
+    new ResizeObserver(resize).observe(canvas);
+    if (still) return;
+
+    let frame = 0;
+    const loop = (now: number) => {
+      draw(now);
+      frame = requestAnimationFrame(loop);
+    };
+    new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry.isIntersecting) frame = requestAnimationFrame(loop);
+    }).observe(canvas);
+  };
+
+  // Compiling a shader stalls the first paint on slow phones, so each one
+  // starts after the page has loaded, once it nears the screen and has a size.
+  const init = () =>
+    document.querySelectorAll<HTMLCanvasElement>("[data-shader]").forEach((canvas) => {
+      const near = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting || !entry.boundingClientRect.width || !entry.boundingClientRect.height) return;
+          near.disconnect();
+          start(canvas);
+          requestAnimationFrame(() => canvas.classList.remove("opacity-0"));
+        },
+        { rootMargin: "200px" },
+      );
+      near.observe(canvas);
+    });
+  if (document.readyState === "complete") init();
+  else window.addEventListener("load", init, { once: true });
+</script>

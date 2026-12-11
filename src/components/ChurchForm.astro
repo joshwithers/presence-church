@@ -1,0 +1,6 @@
+---
+import forms from '@/data/forms.json';
+const { name } = Astro.props as { name: keyof typeof forms };
+const { url, label } = forms[name];
+---
+<div class="form-handoff"><a class="pill dark" href={url}>{label}<span aria-hidden="true">↗</span></a><small>Opens the church’s form.</small></div>

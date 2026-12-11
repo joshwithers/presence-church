@@ -1,0 +1,30 @@
+{
+  "D": [
+    "I am assertive, demanding, and decisive.",
+    "I enjoy doing multiple tasks at once.",
+    "I thrive in a challenge-based environment.",
+    "I think about tasks above others or myself.",
+    "I am motivated by accomplishment and authority."
+  ],
+  "I": [
+    "I enjoy influencing and inspiring people.",
+    "I am optimistic about others.",
+    "I tend to be the life of the party.",
+    "I think about motivating people.",
+    "I am motivated by recognition and approval."
+  ],
+  "S": [
+    "I thrive in consistent environments over changing ones.",
+    "I prefer specifics over generalizations.",
+    "I enjoy small groups of people.",
+    "I prefer being a member of a team over leading the team.",
+    "I am motivated by stability and support."
+  ],
+  "C": [
+    "I typically do not take big risks.",
+    "I love tasks, order and details.",
+    "I am right most of the time.",
+    "I comply with clearly defined rules.",
+    "I am motivated by quality and correctness."
+  ]
+}

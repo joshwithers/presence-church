@@ -1,0 +1,23 @@
+@theme {
+  /* Typography */
+  --font-sans: "Switzer", sans-serif;
+  /* Colours: black, greys and white. The shaders are the accent. */
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0.205 0 0);
+  --color-muted: oklch(0.97 0.002 90);
+  --color-muted-foreground: oklch(0.5 0 0);
+  --color-primary: oklch(0.205 0 0);
+  --color-primary-foreground: oklch(1 0 0);
+  --color-secondary: oklch(0.93 0.003 90);
+  --color-secondary-foreground: oklch(0.205 0 0);
+  --color-border: oklch(0.9 0 0);
+  --color-ring: oklch(0.205 0 0);
+}
+
+@utility trim-caps {
+  text-box: trim-both cap alphabetic;
+}
+
+@utility min-h-page {
+  min-height: calc(100svh - --spacing(16));
+}

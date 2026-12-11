@@ -1,0 +1,11 @@
+---
+import { Image } from 'astro:assets';
+import { photo } from '@/lib/photos';
+interface Props { name: string; href?: string; }
+const { name, href } = Astro.props;
+const { src, alt } = photo(name);
+const widths = [400, 800, 1200].filter(w => w < src.width).concat(src.width);
+---
+<figure class="article-photo">
+  {href ? <a href={href}><Image {src} {alt} {widths} sizes="(min-width: 960px) 720px, 96vw" loading="lazy" /></a> : <Image {src} {alt} {widths} sizes="(min-width: 960px) 720px, 96vw" loading="lazy" />}
+</figure>

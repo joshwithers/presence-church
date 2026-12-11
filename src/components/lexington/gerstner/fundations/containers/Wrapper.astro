@@ -1,0 +1,22 @@
+---
+interface Props {
+  variant?: "standard" | "full" | "prose"; // Define any variants you need
+  class?: string; // Optional prop for additional classes
+}
+const { variant = "standard", class: extraClass = "" } = Astro.props;
+// Map each variant to its specific classes
+const variantClasses = {
+  // All purpose wrapper
+  standard: "max-w-screen 2xl:max-w-400 mx-auto px-4 sm:px-6 lg:px-8 w-full",
+  // Edge to edge, for full-bleed images
+  full: "w-full",
+  // Wrapper for prose blocks
+  prose: "prose max-w-none",
+};
+// Combine the classes for the specified variant with any extra classes
+const classes = `${variantClasses[variant]} ${extraClass}`.trim();
+---
+
+<div class={classes}>
+  <slot />
+</div>
