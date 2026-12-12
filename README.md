@@ -1,6 +1,6 @@
 # Presence Church
 
-An Astro website for the Gold Coast, Toowoomba and Philippines campuses. Pages render to static HTML and Cloudflare Workers serves the generated files.
+An Astro website for the Gold Coast, Toowoomba and Philippines campuses of Presence Church. Pages render to static HTML and Cloudflare Workers serves the generated files.
 
 ## Content
 
