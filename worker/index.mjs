@@ -50,6 +50,8 @@ export async function serve(request, env, now = new Date()) {
     result.headers.set('Content-Type', 'text/markdown; charset=utf-8');
     result.headers.set('Content-Location', markdownHref);
     result.headers.set('X-Content-Type-Options', 'nosniff');
+  } else if (result.headers.get('Content-Type')?.startsWith('text/html')) {
+    result.headers.set('Content-Type', 'text/html; charset=utf-8');
   }
   return result;
 }

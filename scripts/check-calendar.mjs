@@ -83,6 +83,7 @@ async function checkMarkdown() {
   });
   for (const [route, file] of [['/', '/index.md'], ['/what-we-believe','/what-we-believe.md'], ['/goldcoast/events','/goldcoast/events.md'], ['/404','/404.md']]) {
     const html = await get(route, '*/*');
+    assert.match(html.headers.get('Content-Type'), /^text\/html; charset=utf-8$/i);
     const direct = await get(file);
     const negotiated = await get(route, 'text/markdown');
     for (const response of [direct, negotiated]) {
@@ -107,6 +108,11 @@ async function checkMarkdown() {
   }
   for (const accept of ['text/html', 'text/markdown;q=0, */*', 'text/markdown;q=0.2, text/html;q=0.9']) {
     assert.match((await get('/about-us', accept)).headers.get('Content-Type'), /text\/html/);
+  }
+  for (const file of ['/llms.txt', '/robots.txt', '/sitemap.xml']) {
+    const response = await get(file);
+    assert.match(response.headers.get('Content-Type'), /charset=utf-8/i, file);
+    new TextDecoder('utf-8', {fatal:true}).decode(await response.arrayBuffer());
   }
   const path = '/events?campus=philippines';
   const page = await get(path, 'text/markdown');
