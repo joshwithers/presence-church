@@ -1,8 +1,7 @@
 import type { CollectionEntry } from 'astro:content';
 
-export const canonicalSite = 'https://www.presence.org.au';
-export const demoSite = 'https://presence-church-demo.withersco.workers.dev';
-export const publicSite = import.meta.env.PUBLIC_DEPLOYMENT === 'production' ? canonicalSite : demoSite;
+import { siteOrigin } from '../../site.config.mjs';
+export { siteOrigin };
 export const social = [
   ['Instagram', 'https://www.instagram.com/presencechurchau'],
   ['YouTube', 'https://www.youtube.com/c/PresenceChurch'],
@@ -22,7 +21,7 @@ export function directions(c: Campus) {
   return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.data.latitude + ',' + c.data.longitude);
 }
 export function churchSchema(c: Campus) {
-  const d = c.data, url = canonicalSite + '/' + c.id;
+  const d = c.data, url = siteOrigin + '/' + c.id;
   return {
     '@type': 'Church', '@id': url + '#church', name: 'Presence Church ' + d.name,
     description: d.description, url, email: d.email, telephone: d.telephone,

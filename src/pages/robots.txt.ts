@@ -1,4 +1,4 @@
-import { canonicalSite } from '@/lib/site';
+import { siteOrigin } from '@/lib/site';
 export function GET() {
-  return new Response('User-agent: *\nAllow: /\nSitemap: ' + canonicalSite + '/sitemap.xml\n');
+  return new Response('# Agent guide: ' + siteOrigin + '/llms.txt\nUser-agent: *\nAllow: /\nSitemap: ' + siteOrigin + '/sitemap.xml\n');
 }

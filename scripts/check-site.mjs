@@ -5,7 +5,7 @@ import path from 'node:path';
 import { parse } from 'parse5';
 
 const root = path.resolve('dist');
-const origin = 'https://www.presence.org.au';
+import { siteOrigin as origin } from '../site.config.mjs';
 const redirects = new Map((await readFile(path.join(root, '_redirects'), 'utf8')).trim().split('\n').map(line => line.trim().split(/\s+/).slice(0, 2)));
 const pages = new Map();
 const targets = [];
@@ -24,6 +24,10 @@ function elements(node, output = []) {
   for (const child of node.childNodes || []) elements(child, output);
   return output;
 }
+const utf8 = new TextDecoder('utf-8', {fatal:true});
+const agentIndex = utf8.decode(await readFile(path.join(root, 'llms.txt')));
+const robots = utf8.decode(await readFile(path.join(root, 'robots.txt')));
+assert(robots.includes(origin + '/sitemap.xml') && robots.includes(origin + '/llms.txt'));
 await inventory(root);
 for (const file of [...files].filter(f => f.endsWith('.html'))) {
   const route = file === '/index.html' ? '/' : file.slice(0, -5);
@@ -34,6 +38,17 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
   titles.add(title);
   assert(nodes.some(n => n.attr.name === 'description' && n.attr.content), 'Missing description on ' + route);
   assert(nodes.some(n => n.attr.rel === 'canonical' && n.attr.href === origin + route), 'Incorrect canonical on ' + route);
+  const mdPath = route === '/' ? '/index.md' : route + '.md';
+  const md = utf8.decode(await readFile(path.join(root, mdPath)));
+  assert(md.startsWith('# ') && md.endsWith('\n'), 'Markdown title or newline missing: ' + route);
+  assert.doesNotMatch(md, /[\u0000\uFFFD]|Ã[\u0080-\u00bf]|Â[\u0080-\u00bf]|â€[™œ“”¦]/u, 'Encoding damage on ' + route);
+  assert(nodes.some(n => n.attr.rel === 'alternate' && n.attr.type === 'text/markdown' && n.attr.href === mdPath));
+  assert(nodes.some(n => n.attr.rel === 'describedby' && n.attr.href === '/llms.txt'));
+  assert(!nodes.some(n => n.attr.name === 'robots' && n.attr.content?.includes('noindex')));
+  assert(nodes.some(n => n.attr.charset?.toLowerCase() === 'utf-8'));
+  assert(nodes.some(n => n.attr.property === 'og:url' && n.attr.content === origin + route));
+  assert(nodes.some(n => n.attr.property === 'og:image' && n.attr.content === origin + '/social.jpg'));
+  if (route !== '/404') assert(agentIndex.includes('](' + origin + mdPath + ')'), 'Unlisted Markdown: ' + mdPath);
   const schema = JSON.parse(nodes.find(n => n.attr.type === 'application/ld+json').children[0].value)['@graph'];
   const churches = schema.filter(n => n['@type'] === 'Church');
   if (route === '/') assert.equal(churches.length, 3);
@@ -83,4 +98,4 @@ for (const [, target] of redirects) if (target.startsWith('/')) assert(pages.has
 const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
 for (const route of pages.keys()) if (route !== '/404') assert(sitemap.includes('<loc>' + origin + route + '</loc>'), 'Missing sitemap entry ' + route);
 for (const file of files) assert((await stat(path.join(root,file))).size <= 25 * 1024 * 1024, 'Asset exceeds Worker limit: ' + file);
-console.log('Verified ' + pages.size + ' HTML pages, ' + targets.length + ' link and asset references, ' + redirects.size + ' redirects and three church locations.');
+console.log('Verified ' + pages.size + ' HTML pages and their UTF-8 Markdown counterparts, ' + targets.length + ' link and asset references, ' + redirects.size + ' redirects and three church locations.');

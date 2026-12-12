@@ -4,6 +4,18 @@ An Astro website for the Gold Coast, Toowoomba and Philippines campuses of Prese
 
 Kent and his agent can start with the [launch checklist](LAUNCH.md).
 
+## Make your first change
+
+Open the church’s copy of this repository on GitHub. To edit the Toowoomba welcome, open [the Toowoomba page](src/content/locations/toowoomba.mdx), choose the pencil, and change a sentence in the welcome. Use **Preview** to read your edit and **Commit changes** to save it. Once the church connects its production branch to Cloudflare, saving to that branch starts a build. When the build succeeds, open `/toowoomba` on the church website to check it. Your agent can do the same edit for you, or prepare a change for you to review first.
+
+For a new event, give your agent the campus, title, date, time, venue, description and the final day it should appear. Ask it to copy an event in the same campus folder and show you both calendar listings.
+
+## Domain and public Markdown
+
+[site.config.mjs](site.config.mjs) holds the demo and production website addresses. The default build uses the demo address. Set the build variable `PUBLIC_DEPLOYMENT=production` to select `https://presence.org.au`. Astro uses that address for canonical links, social previews, church structured data, the sitemap, robots and the agent directory. Saving this setting prepares the website files. Connecting the domain to the Worker is a separate step in [LAUNCH.md](LAUNCH.md).
+
+Every built HTML page has a UTF-8 Markdown file beside it. For example, `/toowoomba.md` is the text version of `/toowoomba`. The homepage is `/index.md`. The [agent directory](https://presence-church-demo.withersco.workers.dev/llms.txt) lists the published pages. The Worker also responds to `Accept: text/markdown` on a page URL. Calendar filters and campus-local expiry apply to both formats. Edit the source files below and rebuild to update them.
+
 ## Content
 
 - Edit church-wide information and campus subpages in `src/content/pages/`. For example, `goldcoast/visit.mdx` publishes at `/goldcoast/visit`. Use MDX for forms, photo galleries or video.
@@ -22,8 +34,8 @@ Use the Node version in `.node-version`. Run `npm ci`, then `npm run dev`. Run `
 
 GitHub Actions builds and tests each push to main and saves the deployable `worker-demo` artifact, including the Worker entry point, calendar manifest and static assets. An authenticated local checkout can release it with `gh run download RUN_ID --name worker-demo --dir /tmp/presence-release-RUN_ID` and `npx wrangler deploy --config /tmp/presence-release-RUN_ID/wrangler.jsonc`. The Wrangler configuration targets the demo Worker on workers.dev.
 
-The demo emits noindex metadata. The church’s production configuration is `wrangler.production.jsonc`. A production build uses `PUBLIC_DEPLOYMENT=production npm run build`. The source website and its DNS are managed separately.
+Public pages permit indexing. The church’s production configuration is `wrangler.production.jsonc`. A production build uses `PUBLIC_DEPLOYMENT=production npm run build`. The source website and its DNS are managed separately.
 
 ## Original site backup
 
-Open `archive/index.html` in the project workspace to browse the 11 December 2026 offline capture. The raw public pages, source sitemap, asset checksums and original hosted video accompany the offline copy. The private GitHub release also holds the ZIP. The archive is excluded from the site build and source history.
+Open `archive/index.html` in the project workspace to browse the 11 December 2026 offline capture. The raw public pages, source sitemap, asset checksums and original hosted video accompany the offline copy. The GitHub release also holds the ZIP. The archive is excluded from the site build and source history.

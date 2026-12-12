@@ -76,8 +76,64 @@ async function checkLocationLinks() {
   console.log('Verified location links, selected campus, card labels, empty states and expiry across the shared calendar.');
 }
 
+async function checkMarkdown() {
+  const now = '2026-12-12T03:00:00Z';
+  const get = (path, accept, extra = {}) => worker.fetch(path, {
+    ...extra, headers: { 'X-Test-Now': now, ...(accept ? {Accept:accept} : {}), ...extra.headers }, redirect:'manual',
+  });
+  for (const [route, file] of [['/', '/index.md'], ['/what-we-believe','/what-we-believe.md'], ['/goldcoast/events','/goldcoast/events.md'], ['/404','/404.md']]) {
+    const html = await get(route, '*/*');
+    const direct = await get(file);
+    const negotiated = await get(route, 'text/markdown');
+    for (const response of [direct, negotiated]) {
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('Content-Type'), /^text\/markdown; charset=utf-8$/i);
+      assert.equal(response.headers.get('Content-Location'), file);
+    }
+    for (const response of [html, direct, negotiated]) {
+      assert.match(response.headers.get('Link'), /rel="describedby"/);
+      assert(response.headers.get('Link').includes('<' + file + '>'));
+      assert.match(response.headers.get('Vary'), /Accept/i);
+      assert.doesNotMatch(response.headers.get('X-Robots-Tag') || '', /noindex/i);
+    }
+    const bytes = new Uint8Array(await direct.arrayBuffer());
+    const text = new TextDecoder('utf-8', {fatal:true}).decode(bytes);
+    assert(text.startsWith('# '));
+    assert.deepEqual(new Uint8Array(await negotiated.arrayBuffer()), bytes);
+    if (route === '/what-we-believe') assert(text.includes('God’s Word'));
+    const head = await get(file, undefined, {method:'HEAD'});
+    assert.match(head.headers.get('Content-Type'), /text\/markdown/);
+    assert.equal(await head.text(), '');
+  }
+  for (const accept of ['text/html', 'text/markdown;q=0, */*', 'text/markdown;q=0.2, text/html;q=0.9']) {
+    assert.match((await get('/about-us', accept)).headers.get('Content-Type'), /text\/html/);
+  }
+  const path = '/events?campus=philippines';
+  const page = await get(path, 'text/markdown');
+  assert.equal(page.headers.get('Content-Location'), '/events.md?campus=philippines');
+  assert.equal(page.headers.get('Cache-Control'), 'no-store');
+  const md = await page.text();
+  assert.match(md, /mission-trip-2027/);
+  assert.doesNotMatch(md, /dan-bates|There are no upcoming events/);
+  assert.equal(md, await (await get('/events.md?campus=philippines')).text());
+  assert.match(await (await get('/events.md?campus=toowoomba')).text(), /There are no upcoming events/);
+  const detail = '/goldcoast/events/dan-bates.md';
+  assert.match(await getAt(detail,'2027-01-17T13:59:59Z'), /!\[Dan Bates/);
+  assert.match(await getAt(detail,'2027-01-17T14:00:00Z'), /This event has ended/);
+  assert.doesNotMatch(await getAt('/events.md','2027-01-17T14:00:00Z'), /dan-bates/);
+  for (const [source, target] of [['/about-us/?a=1','/about-us?a=1'],['/about-us.md/','/about-us.md'],['/.md','/index.md']]) {
+    const response = await get(source, 'text/markdown');
+    assert.equal(response.status, 308);
+    const location = new URL(response.headers.get('Location'), 'https://example.org');
+    assert.equal(location.pathname + location.search, target);
+  }
+  assert.equal((await get('/absent-page.md')).status, 404);
+  console.log('Verified Markdown discovery, negotiation, UTF-8 bytes, canonical redirects, calendar filters and live expiry.');
+}
+
 try {
   await checkLocationLinks();
+  await checkMarkdown();
   const before = '2027-01-17T13:59:59.999Z';
   const after = '2027-01-17T14:00:00.000Z';
   const detail = '/goldcoast/events/dan-bates';

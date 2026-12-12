@@ -1,8 +1,12 @@
 import { glob, readFile, writeFile } from 'node:fs/promises';
+import { compilePage } from './page-markdown.mjs';
+import { pageMarkdown } from '../worker/markdown.mjs';
 import { parse } from 'parse5';
 import definitions from '../src/data/forms.json' with { type: 'json' };
 
 const paths = [];
+const markdownPages = {};
+const buildDate = new Date();
 const forms = {};
 function inspect(node, path, window) {
   const attrs = Object.fromEntries((node.attrs || []).map(a => [a.name,a.value]));
@@ -18,11 +22,17 @@ function inspect(node, path, window) {
   for (const child of node.childNodes || []) inspect(child, path, window);
 }
 for await (const file of glob('**/*.html', {cwd: 'dist'})) {
-  const html = await readFile('dist/' + file, 'utf8');
+  const html = new TextDecoder('utf-8', {fatal:true}).decode(await readFile('dist/' + file));
   const path = file === 'index.html' ? '/' : '/' + file.slice(0,-5);
+  const document = parse(html);
+  const plan = compilePage(document, path);
+  const markdown = pageMarkdown(plan, new URLSearchParams(), buildDate);
+  await writeFile('dist/' + file.slice(0,-5) + '.md', markdown, 'utf8');
+  markdownPages[path] = plan.parts.length ? plan : null;
   if (html.includes('data-event-until=')) paths.push(path);
-  if (html.includes('action="/forms/')) inspect(parse(html), path);
+  if (html.includes('action="/forms/')) inspect(document, path);
 }
 for (const id of Object.keys(definitions)) if (!forms[id]) throw new Error('Unrendered form: ' + id);
 await writeFile('.astro/form-routes.json', JSON.stringify(forms) + '\n');
 await writeFile('.astro/calendar-routes.json', JSON.stringify(paths.sort()) + '\n');
+await writeFile('.astro/markdown-routes.json', JSON.stringify(markdownPages) + '\n');
