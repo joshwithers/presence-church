@@ -1,9 +1,9 @@
 ---
 import Wrapper from '../../fundations/containers/Wrapper.astro';
 import Text from '../../fundations/elements/Text.astro';
-const { title, section, location = false } = Astro.props as { title:string; section:string; location?:boolean };
+const { title, section, location = false, ancestors = [] } = Astro.props as { title:string; section:string; ancestors?: {label:string;href:string}[]; location?:boolean };
 ---
 <Wrapper variant="standard" class="page-head">
-  <nav class="breadcrumbs meta" aria-label="Breadcrumb"><a href="/">Presence</a><span aria-hidden="true">/</span>{location ? <a href="/#locations">Locations</a> : <span>{section}</span>}</nav>
-  <Text tag="h1" variant="display4XL" class="page-title">{title}</Text>
+  <nav class="breadcrumbs meta" aria-label="Breadcrumb"><a href="/">Presence</a><span aria-hidden="true">/</span>{location ? <a href="/#locations">Locations</a> : ancestors.length ? ancestors.map((a,i) => <>{i>0 && <span aria-hidden="true">/</span>}<a href={a.href}>{a.label}</a></>) : <span>{section}</span>}</nav>
+  <Text tag="h1" variant="display4XL" data-headline class="page-title font-bold tracking-tighter uppercase leading-none trim-caps">{title}</Text>
 </Wrapper>

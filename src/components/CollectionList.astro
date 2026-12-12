@@ -1,0 +1,9 @@
+---
+import { getCollection } from 'astro:content';
+import { pathOf } from '@/lib/entries';
+const { collection, campus } = Astro.props as { collection: 'ministries' | 'courses'; campus?: string };
+const entries = (await getCollection(collection)).filter(e =>
+  !campus || (e.collection === 'ministries' && e.data.campus.id === campus)
+).sort((a,b) => a.data.title.localeCompare(b.data.title));
+---
+<ul class="collection-list">{entries.map(e => <li><a href={pathOf(e)}>{e.data.title}</a><p>{e.data.description}</p></li>)}</ul>

@@ -6,6 +6,6 @@ group: Next steps
 
 Two streams to meet you where you’re at and help you grow.
 
-[The Path discipleship program](/path)
+[The Path discipleship program](/courses/the-path)
 
-[Presence Leadership College](/college)
+[Presence Leadership College](/courses/presence-college)

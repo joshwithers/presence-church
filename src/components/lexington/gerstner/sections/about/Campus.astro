@@ -14,6 +14,6 @@ const { campuses } = Astro.props as { campuses: Campus[] };
       <div class="campus-image"><Image {src} {alt} width={900} height={515} fit="cover" widths={[360,480,640,900]} sizes="(min-width: 768px) 32vw, 100vw" loading={c.data.order === 1 ? "eager" : "lazy"} fetchpriority={c.data.order === 1 ? "high" : undefined} /></div>
       <div class="campus-location"><h3>{c.data.name}</h3><span aria-hidden="true">↗</span></div>
       <p>{c.data.sunday} <span>· {c.data.locality}</span></p>
-    </a>{c.id === 'updates' && <a class="campus-advisory" href="/updates#christmas-at-presence">Christmas &amp; summer times <span aria-hidden="true">↗</span></a>}</div>;
+    </a>{c.id === 'goldcoast' && <a class="campus-advisory" href="/goldcoast/events">Gold Coast events <span aria-hidden="true">↗</span></a>}</div>;
   })}</div>
 </Wrapper></section>

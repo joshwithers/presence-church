@@ -1,0 +1,9 @@
+---
+import { getEntry } from 'astro:content';
+import EventWindow from './EventWindow.astro';
+import { pathOf } from '@/lib/entries';
+const { id } = Astro.props as { id: string };
+const event = await getEntry('events', id);
+if (!event) throw new Error('Unknown event: ' + id);
+---
+<EventWindow {event}><a href={pathOf(event)}><slot>{event.data.title}</slot></a></EventWindow>

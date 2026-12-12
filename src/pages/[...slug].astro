@@ -1,0 +1,88 @@
+---
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '@/layouts/Base.astro';
+import Header from '@/components/lexington/gerstner/sections/visit/Header.astro';
+import { churchSchema, directions, sections } from '@/lib/site';
+import { allEntries, nameOf, pathOf } from '@/lib/entries';
+import { photo } from '@/lib/photos';
+import ChurchForm from '@/components/ChurchForm.astro';
+import Photo from '@/components/Photo.astro';
+import Newsletter from '@/components/Newsletter.astro';
+import Gallery from '@/components/Gallery.astro';
+import Disc from '@/components/Disc.astro';
+import YouTube from '@/components/YouTube.astro';
+import PayPal from '@/components/PayPal.astro';
+import Instagram from '@/components/Instagram.astro';
+import EventLink from '@/components/EventLink.astro';
+import EventList from '@/components/EventList.astro';
+import CampusCalendar from '@/components/CampusCalendar.astro';
+import CampusContact from '@/components/CampusContact.astro';
+import EventWindow from '@/components/EventWindow.astro';
+import EventPoster from '@/components/EventPoster.astro';
+import CollectionList from '@/components/CollectionList.astro';
+
+export async function getStaticPaths() {
+  const entries = await allEntries();
+  const directory = new Map(entries.map(entry => [pathOf(entry), entry]));
+  if (directory.size !== entries.length) throw new Error('Two entries publish to the same path.');
+  const childrenByParent = new Map<string, { label: string; href: string }[]>();
+  for (const [href, child] of directory) {
+    const parent = href.slice(0, href.lastIndexOf('/'));
+    const siblings = childrenByParent.get(parent) ?? [];
+    siblings.push({ label: nameOf(child), href });
+    childrenByParent.set(parent, siblings);
+  }
+  return entries.map(entry => {
+    const path = pathOf(entry);
+    const parts = path.slice(1).split('/');
+    const branch = directory.get('/' + parts[0]);
+    const localCampus = branch?.collection === 'locations' ? branch : undefined;
+    const ancestors = parts.slice(0,-1).map((_, i) => {
+      const href = '/' + parts.slice(0,i+1).join('/');
+      const parent = directory.get(href);
+      if (!parent) throw new Error('Missing parent page ' + href + ' for ' + path);
+      return { label: nameOf(parent), href };
+    });
+    const children = (childrenByParent.get(path) ?? []).sort((a,b) => a.label.localeCompare(b.label));
+    return { params: { slug: path.slice(1) }, props: { entry, path, ancestors, children, localCampus } };
+  });
+}
+const { entry, path, ancestors, children, localCampus } = Astro.props;
+const campus = entry.collection === 'locations' ? entry : undefined;
+const event = entry.collection === 'events' ? entry : undefined;
+const title = nameOf(entry);
+const section = entry.collection === 'locations' ? 'Locations' : entry.collection === 'events' ? 'Events' : entry.data.group;
+const { Content, headings } = await render(entry);
+const components = { ChurchForm, Photo, Newsletter, Gallery, Disc, YouTube, PayPal, Instagram, EventLink, EventList, CampusCalendar, CollectionList, CampusContact };
+const outline = event ? [] : headings.filter(h => h.depth === 2).slice(0,7);
+const related = ancestors.length ? [...ancestors].reverse().map(({label,href}) => [label,href])
+  : sections.find(s => s.title === section)?.links.filter(l => l[1] !== path).slice(0,4)
+  ?? [['Our locations','/#locations'], ['Your next step','/next'], ['Contact us','/send-us-an-email']];
+const eventDate = event && new Intl.DateTimeFormat('en-AU', { dateStyle:'full', timeZone:'UTC' })
+  .format(new Date(event.data.startsOn + 'T12:00:00Z'));
+---
+<Base {path} {localCampus} title={campus ? title + ' campus' : title} description={entry.data.description} graph={campus ? [churchSchema(campus)] : []} {ancestors}>
+  <Header {title} {section} {ancestors} location={!!campus} />
+  {campus && <section class="shell campus-visit" aria-label="Plan your visit">
+    <div class="visit-facts"><p class="meta">{campus.data.region}</p><h2>Sunday service{campus.id === 'goldcoast' ? 's' : ''}</h2>
+      <p class="service-time">{campus.data.sunday}</p>
+      <address>{campus.data.street}<br/>{campus.data.locality}{campus.data.country==='AU' && ', '+campus.data.state+' '+campus.data.postcode}</address>
+      <a class="pill light" href={directions(campus)}>Get directions <span aria-hidden="true">↗</span></a>
+      {campus.id === 'goldcoast' && <a class="season-link" href="#coming-up-on-the-gold-coast">Events and service updates ↓</a>}
+    </div><Image src={photo(campus.data.photo).src} alt={campus.data.photoAlt} widths={[480,900,1200]} sizes="(min-width: 768px) 52vw, 100vw" loading="eager" />
+  </section>}
+  <div class="shell reading-grid">
+    <aside class="article-nav"><p class="meta">{outline.length > 1 ? 'On this page' : 'Explore'}</p>
+      <nav aria-label={outline.length > 1 ? 'On this page' : 'Related pages'}>{outline.length > 1 ? outline.map(h => <a href={'#'+h.slug}>{h.text}</a>) : related.map(([label,href]) => <a href={href}>{label}</a>)}</nav>
+    </aside>
+    <article class="prose">{event ? <>
+      <p class="meta"><time datetime={event.data.startsOn}>{eventDate}</time> · {event.data.venue}</p>
+      <EventWindow event={event}><EventPoster event={event} /><Content {components} /></EventWindow>
+      <EventWindow event={event} after><p>This event has ended. <a href={ancestors.at(-1)?.href}>See upcoming campus events</a>.</p></EventWindow>
+    </> : <Content {components} />}
+    {campus && children.length > 0 && <section><h2>Explore {campus.data.name}</h2>
+      <nav class="campus-directory" aria-label={campus.data.name + ' pages'}>{children.map(({label,href}) => <a {href}>{label}</a>)}</nav>
+    </section>}</article>
+  </div>
+</Base>

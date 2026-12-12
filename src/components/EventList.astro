@@ -1,0 +1,13 @@
+---
+import { getCollection } from 'astro:content';
+import EventCard from './lexington/gerstner/sections/events/EventCard.astro';
+import EventWindow from './EventWindow.astro';
+const { campus } = Astro.props as { campus?: string };
+const events = (await getCollection('events', e => !campus || e.data.campus.id === campus))
+  .sort((a, b) => a.data.startsOn.localeCompare(b.data.startsOn) || a.data.title.localeCompare(b.data.title));
+---
+<h2 class="sr-only">Event listings</h2>
+<div class="event-directory">
+  {events.map(event => <EventWindow {event}><EventCard {event} /></EventWindow>)}
+  <p class="empty-events">There are no upcoming events listed. <a href="/#locations">Contact your campus</a> for service information.</p>
+</div>

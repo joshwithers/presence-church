@@ -36,7 +36,21 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
   const schema = JSON.parse(nodes.find(n => n.attr.type === 'application/ld+json').children[0].value)['@graph'];
   const churches = schema.filter(n => n['@type'] === 'Church');
   if (route === '/') assert.equal(churches.length, 3);
-  if (['/updates','/toowoomba','/philippines'].includes(route)) assert.equal(churches.length, 1);
+  if (['/goldcoast','/toowoomba','/philippines'].includes(route)) assert.equal(churches.length, 1);
+  if (route === '/toowoomba' || route === '/') {
+    const campus = churches.find(c => c.url === origin + '/toowoomba');
+    const profiles = ['https://www.facebook.com/presencetoowoomba/', 'https://www.instagram.com/presencetoowoomba/', 'https://www.youtube.com/c/FaithlifeChurch'];
+    assert.equal(campus?.email, 'infotw@presence.org.au');
+    assert.deepEqual(campus.sameAs, profiles);
+    if (route === '/toowoomba') for (const href of [...profiles, 'mailto:' + campus.email]) {
+      assert(nodes.some(n => n.name === 'a' && n.attr.href === href), 'Missing Toowoomba contact: ' + href);
+    }
+  }
+  if (route.split('/').length > 2) {
+    const crumbs = schema.find(n => n['@type'] === 'BreadcrumbList')?.itemListElement;
+    assert.equal(crumbs?.length, route.split('/').length, 'Missing breadcrumb ancestor on ' + route);
+    assert.equal(crumbs.at(-1).item, origin + route, 'Breadcrumb uses an old path on ' + route);
+  }
   for (const c of churches) {
     assert(c.address.streetAddress && c.address.addressCountry && c.url, 'Incomplete church address');
     assert(Number.isFinite(c.geo.latitude) && Number.isFinite(c.geo.longitude), 'Missing church coordinates');
@@ -58,7 +72,8 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
 for (const [from, target] of targets) {
   const u = new URL(target, origin + from);
   if (u.origin !== origin) continue;
-  assert(pages.has(u.pathname) || files.has(u.pathname) || redirects.has(u.pathname), 'Missing target from ' + from + ': ' + target);
+  assert(!redirects.has(u.pathname), 'Internal link uses an old URL on ' + from + ': ' + target);
+  assert(pages.has(u.pathname) || files.has(u.pathname), 'Missing target from ' + from + ': ' + target);
   if (u.hash && pages.has(u.pathname)) assert(pages.get(u.pathname).has(decodeURIComponent(u.hash.slice(1))), 'Missing anchor from ' + from + ': ' + target);
 }
 for (const [, target] of redirects) if (target.startsWith('/')) assert(pages.has(target), 'Missing redirect destination ' + target);

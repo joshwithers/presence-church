@@ -14,7 +14,7 @@ group: Next steps
 
 - **ALPHA COURSE** - Alpha is a series of sessions exploring the Christian faith, typically run over ten weeks. Each talk looks at a different question around faith and is designed to create conversation. Alpha is run all around the globe, and everyone's welcome. Join us every Wednesday at 6:30pm for Alpha.
 
-  [CLICK HERE to register for the Alpha Course](/alphacourse)
+  [CLICK HERE to register for the Alpha Course](/courses/alpha)
 
 ### MOVE FORWARD
 
@@ -38,7 +38,7 @@ group: Next steps
 - **WELCOME DESK** - We would love to meet you and say hi. Our Welcome Desk in the foyer is open before and after Sunday Services. We want you to feel welcome and connected here at Presence so please stop by.
 - **ALPHA COURSE** - Alpha is a series of sessions exploring the Christian faith, typically run over ten weeks. Each talk looks at a different question around faith and is designed to create conversation. Alpha is run all around the globe, and everyone's welcome. Join us every Wednesday at 6:30pm for Alpha.
 
-  [CLICK HERE to register for the Alpha Course](/alphacourse)
+  [CLICK HERE to register for the Alpha Course](/courses/alpha)
 
 ### CONNECT
 
@@ -66,4 +66,4 @@ group: Next steps
 
   Join us Sundays during the morning service message
 
-  [CLICK HERE to register for Growth Track](/gtc)
+  [CLICK HERE to register for Growth Track](/courses/growth-track)

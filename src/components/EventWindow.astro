@@ -1,0 +1,10 @@
+---
+import { getEntry, type CollectionEntry } from 'astro:content';
+import { ended } from '@/lib/calendar.mjs';
+interface Props { event: CollectionEntry<'events'>; after?: boolean; }
+const { event, after = false } = Astro.props;
+const campus = await getEntry(event.data.campus);
+const { timeZone } = campus.data;
+const until = event.data.expiresOn;
+---
+<div data-event-until={until} data-event-zone={timeZone} data-event-state={after ? 'ended' : 'active'} hidden={ended(until, timeZone) !== after}><slot /></div>

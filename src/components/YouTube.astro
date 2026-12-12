@@ -1,5 +1,32 @@
 ---
-const { video, title, start = 0 } = Astro.props;
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import missionPoster from '@/assets/video/mission-recap.jpg';
+import prayerPoster from '@/assets/video/freedom-prayer.jpg';
+const posters: Record<string, ImageMetadata> = { Uz2bl0Qt1fU: missionPoster, yPtPUlaAZBU: prayerPoster };
+const { video, title, start = 0 } = Astro.props as { video: string; title: string; start?: number };
+const watch = 'https://www.youtube.com/watch?v=' + video + '&t=' + start;
 ---
-<iframe class="video-player" title={title} loading="lazy" src={'https://www.youtube-nocookie.com/embed/' + video + '?start=' + start} allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-<a href={'https://www.youtube.com/watch?v=' + video + '&t=' + start}>Watch on YouTube</a>
+<div class="video-slot">
+  <a class="video-preview" href={watch} data-player={'https://www.youtube-nocookie.com/embed/' + video + '?autoplay=1&start=' + start} data-title={title}>
+    {posters[video] && <Image src={posters[video]} width={480} alt="" loading="lazy" />}
+    <span class="pill light">Play {title} <span aria-hidden="true">▶</span></span>
+  </a>
+</div>
+<a href={watch}>Watch on YouTube</a>
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('.video-preview').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const player = document.createElement('iframe');
+      player.className = 'video-player';
+      player.title = link.dataset.title!;
+      player.src = link.dataset.player!;
+      player.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      player.referrerPolicy = 'strict-origin-when-cross-origin';
+      link.replaceWith(player);
+      player.focus();
+    });
+  });
+</script>

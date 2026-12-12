@@ -27,7 +27,7 @@ Pastors Justin and Chrissy Stephney\
 
 - **ALPHA COURSE** - Alpha is a series of sessions exploring the Christian faith, typically run over ten weeks. Each talk looks at a different question around faith and is designed to create conversation. Alpha is run all around the globe, and everyone's welcome.
 
-  [CLICK HERE](/alphacourse) to register for the Alpha Course
+  [CLICK HERE](/courses/alpha) to register for the Alpha Course
 
 ### MOVE FORWARD
 
@@ -46,7 +46,7 @@ Pastors Justin and Chrissy Stephney\
 - **WELCOME DESK** - We would love to meet you and say hi. Our Welcome Desk in the foyer is open before and after Sunday Services. We want you to feel welcome and connected here at Presence so please stop by.
 - **ALPHA COURSE** - Alpha is a series of sessions exploring the Christian faith, typically run over ten weeks. Each talk looks at a different question around faith and is designed to create conversation. Alpha is run all around the globe, and everyone's welcome.
 
-  [CLICK HERE](/alphacourse) to register for the Alpha Course
+  [CLICK HERE](/courses/alpha) to register for the Alpha Course
 
 ### JOIN A CONNECT
 
@@ -65,4 +65,4 @@ Pastors Justin and Chrissy Stephney\
   - Joining a team\
   - Leading a Connect Group
 
-  [CLICK HERE](/gtc) to register for Growth Track
+  [CLICK HERE](/courses/growth-track) to register for Growth Track

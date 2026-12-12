@@ -1,0 +1,22 @@
+---
+import { getCollection, render } from 'astro:content';
+import EventWindow from './EventWindow.astro';
+import EventPoster from './EventPoster.astro';
+import Photo from './Photo.astro';
+import ChurchForm from './ChurchForm.astro';
+import Gallery from './Gallery.astro';
+import YouTube from './YouTube.astro';
+import { pathOf } from '@/lib/entries';
+const { campus } = Astro.props as { campus: string };
+const events = (await getCollection('events', e => e.data.campus.id === campus))
+  .sort((a,b) => a.data.startsOn.localeCompare(b.data.startsOn) || a.data.title.localeCompare(b.data.title));
+const dates = new Intl.DateTimeFormat('en-AU', { day:'numeric', month:'long', timeZone:'UTC' });
+---
+<div class="campus-calendar">{await Promise.all(events.map(async event => {
+  const date = dates.format(new Date(event.data.startsOn + 'T12:00:00Z'));
+  const expanded = event.data.expandOnCampus ? await render(event) : undefined;
+  return <EventWindow {event}>{expanded ? <>
+    <h3><a href={pathOf(event)}>{event.data.title}</a></h3>
+    <EventPoster {event} /><expanded.Content components={{ Photo, ChurchForm, Gallery, YouTube }} />
+  </> : <p><time datetime={event.data.startsOn}>{date}</time> · <a href={pathOf(event)}>{event.data.title}</a> · {event.data.time}</p>}</EventWindow>;
+}))}</div>

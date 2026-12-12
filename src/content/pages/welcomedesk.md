@@ -4,9 +4,9 @@ description: Find registration and call-back forms at the Presence Church welcom
 group: Presence Church
 ---
 
-[Alpha Course](/alphacourse)
+[Alpha Course](/courses/alpha)
 
-[GROWTH TRACK](/gtc)
+[GROWTH TRACK](/courses/growth-track)
 
 [Get Baptised](/baptism)
 
