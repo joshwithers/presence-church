@@ -170,8 +170,34 @@ summary::-webkit-details-marker { display:none; }
 .church-form select {appearance:auto;}
 .church-form button:disabled {opacity:.65;}
 
-.prose .event-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:1rem;margin-top:0;}
-.prose .event-filters label {display:flex;flex-direction:column;justify-content:space-between;gap:.35rem;margin:0;font-size:.9rem;}
-.event-filters select {width:100%;min-height:2.75rem;padding:.5rem .1rem;background:var(--color-background);border-bottom:1px solid currentColor;appearance:auto;}
-.filter-actions {grid-column:1/-1;display:flex;align-items:center;gap:1rem;}
-.event-filters ~ .event-directory {margin-top:3rem;}
+.event-locations {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.5rem;
+}
+.prose .event-locations a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  width: fit-content;
+  color: var(--color-muted-foreground);
+  font-weight: 400;
+  letter-spacing: -.045em;
+  line-height: 1.1;
+  text-decoration: none;
+}
+.prose .event-locations a:is([aria-current], :hover, :focus-visible) {
+  color: var(--color-foreground);
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.prose .event-locations a[aria-current] {
+  font-weight: 700;
+  text-decoration-thickness: .09em;
+}
+.event-locations ~ .event-directory { margin-top: 3rem; }
+@media (max-width: 40rem) {
+  .event-locations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+  .prose .event-locations a { font-size: 1.5rem; }
+}

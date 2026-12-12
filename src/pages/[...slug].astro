@@ -19,6 +19,7 @@ import EventList from '@/components/EventList.astro';
 import CampusCalendar from '@/components/CampusCalendar.astro';
 import CampusContact from '@/components/CampusContact.astro';
 import EventWindow from '@/components/EventWindow.astro';
+import EventCampus from '@/components/EventCampus.astro';
 import EventPoster from '@/components/EventPoster.astro';
 import CollectionList from '@/components/CollectionList.astro';
 
@@ -63,7 +64,7 @@ const eventDate = event && new Intl.DateTimeFormat('en-AU', { dateStyle:'full', 
   .format(new Date(event.data.startsOn + 'T12:00:00Z'));
 ---
 <Base {path} {localCampus} title={campus ? title + ' campus' : title} description={entry.data.description} graph={campus ? [churchSchema(campus)] : []} {ancestors}>
-  <Header {title} {section} {ancestors} location={!!campus} />
+  <Header {title} {section} {ancestors} location={!!campus}>{event && <EventCampus event={event} />}</Header>
   {campus && <section class="shell campus-visit" aria-label="Plan your visit">
     <div class="visit-facts"><p class="meta">{campus.data.region}</p><h2>Sunday service{campus.id === 'goldcoast' ? 's' : ''}</h2>
       <p class="service-time">{campus.data.sunday}</p>

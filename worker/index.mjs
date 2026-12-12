@@ -1,5 +1,5 @@
 import paths from '../.astro/calendar-routes.json' with { type: 'json' };
-import { applyEventFilters } from '../src/lib/event-filters.mjs';
+import { filterEventsByLocation } from '../src/lib/event-filters.mjs';
 import { handleForm } from './forms.mjs';
 import { ended } from '../src/lib/calendar.mjs';
 
@@ -35,11 +35,8 @@ export async function serve(request, env, now = new Date()) {
     },
   });
   if (path === '/events') {
-    html.on('form[data-static-event-filters]', { element(el) { el.removeAttribute('data-static-event-filters'); } });
-    applyEventFilters(url.searchParams, (selector,element) => html.on(selector,{element}), (el,search) => {
-      const value = search.replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-      el.setAttribute('value',value);
-    });
+    html.on('[data-static-location-nav]', { element(el) { el.removeAttribute('data-static-location-nav'); } });
+    filterEventsByLocation(url.searchParams, (selector, element) => html.on(selector, { element }));
   }
   return html.transform(result);
 }

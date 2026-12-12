@@ -15,46 +15,69 @@ async function getAt(path, now, options = {}) {
   return response.text();
 }
 
-function attributes(html, tag) {
-  const matches = [];
-  function visit(node) {
-    if (node.tagName === tag) matches.push(Object.fromEntries(node.attrs.map(a => [a.name,a.value])));
-    for (const child of node.childNodes ?? []) visit(child);
-  }
-  visit(parse(html));
-  return matches;
+function elements(node, tag) {
+  return [
+    ...(node.tagName === tag ? [node] : []),
+    ...(node.childNodes ?? []).flatMap(child => elements(child, tag)),
+  ];
 }
-function cardLinks(html) {
-  return attributes(html,'a').filter(a => a.class?.split(' ').includes('event-card')).map(a => a.href);
+function attribute(node, name) {
+  return node.attrs.find(attr => attr.name === name)?.value;
 }
-async function checkEventFilters() {
+function textOf(node) {
+  return node.value ?? (node.childNodes ?? []).map(textOf).join('');
+}
+function eventCards(page) {
+  return elements(page, 'a').filter(node => attribute(node, 'class')?.split(' ').includes('event-card'));
+}
+
+async function checkLocationLinks() {
   const now = '2026-12-12T03:00:00Z';
-  const all = cardLinks(await getAt('/events',now));
-  const fromCampuses = [];
-  for (const campus of ['goldcoast','toowoomba','philippines']) {
-    const local = await worker.fetch('/' + campus + '/events',{headers:{'X-Test-Now':now}});
-    assert.equal(local.status,200);
-    const links = cardLinks(await local.text());
-    assert.deepEqual(cardLinks(await getAt('/events?campus='+campus,now)),links);
-    fromCampuses.push(...links);
+  const directory = parse(await getAt('/events', now));
+  const nav = page => elements(page, 'nav').find(node => attribute(node, 'aria-label') === 'Events by location');
+  const links = elements(nav(directory), 'a');
+  const current = page => elements(nav(page), 'a').filter(node => attribute(node, 'aria-current') === 'page').map(textOf);
+  assert.deepEqual(links.map(textOf), ['All locations', 'Gold Coast', 'Toowoomba', 'Philippines']);
+  assert.deepEqual(current(directory), ['All locations']);
+  assert.equal(attribute(links[0], 'href'), '/events');
+  assert.equal(elements(directory, 'form').filter(node => attribute(node, 'action') === '/events').length, 0);
+
+  const allLinks = eventCards(directory).map(card => attribute(card, 'href'));
+  const campusLinks = [];
+  for (const link of links.slice(1)) {
+    const url = attribute(link, 'href');
+    const campus = new URL(url, 'https://example.com').searchParams.get('campus');
+    assert(campus);
+    const filtered = parse(await getAt(url, now));
+    assert.deepEqual(current(filtered), [textOf(link)]);
+    const local = await worker.fetch('/' + campus + '/events', { headers: { 'X-Test-Now': now } });
+    assert.equal(local.status, 200);
+    const localCards = eventCards(parse(await local.text()));
+    const filteredCards = eventCards(filtered);
+    const paths = localCards.map(card => attribute(card, 'href'));
+    assert.deepEqual(filteredCards.map(card => attribute(card, 'href')), paths);
+    for (const card of [...filteredCards, ...localCards, ...eventCards(directory).filter(card => paths.includes(attribute(card, 'href')))]) {
+      const children = card.childNodes.filter(child => child.tagName);
+      const titleIndex = children.findIndex(child => child.tagName === 'h3');
+      assert(titleIndex >= 0);
+      assert.equal(textOf(children[titleIndex + 1]), textOf(link));
+    }
+    if (campus === 'toowoomba') {
+      assert.equal(filteredCards.length, 0);
+      assert.match(textOf(filtered), /There are no upcoming events listed/);
+    }
+    campusLinks.push(...paths);
   }
-  assert.deepEqual(all.sort(),fromCampuses.sort());
-  const path = '/events?q=CHRISTMAS+lunch&type=Community+gathering&campus=goldcoast';
-  const filtered = await getAt(path,now);
-  assert.deepEqual(cardLinks(filtered),['/goldcoast/events/christmas-day-lunch']);
-  assert.deepEqual(attributes(filtered,'option').filter(a => 'selected' in a).map(a=>a.value),['Community gathering','goldcoast']);
-  assert.equal(attributes(filtered,'input').find(a=>a.name==='q').value,'CHRISTMAS lunch');
-  assert.deepEqual(cardLinks(await getAt(path.replace('goldcoast','philippines'),now)),[]);
-  assert.deepEqual(cardLinks(await getAt(path,'2026-12-25T14:00:00Z')),[]);
-  const name = 'Choir "A & B"';
-  const empty = await getAt('/events?q='+encodeURIComponent(name),now);
-  assert.equal(attributes(empty,'input').find(a=>a.name==='q').value,name);
-  assert(attributes(empty,'span').some(a => 'data-filter-empty' in a && !('hidden' in a)));
-  console.log('Verified the combined directory, campus parity, name and type filters, shared URLs, empty results and expiry.');
+  assert.deepEqual(allLinks.sort(), campusLinks.sort());
+  const unknown = parse(await getAt('/events?campus=elsewhere', now));
+  assert.deepEqual(current(unknown), ['All locations']);
+  assert.deepEqual(eventCards(unknown).map(card => attribute(card, 'href')).sort(), allLinks);
+  assert.equal(eventCards(parse(await getAt('/events?campus=philippines', '2027-02-26T16:00:00Z'))).length, 0);
+  console.log('Verified location links, selected campus, card labels, empty states and expiry across the shared calendar.');
 }
 
 try {
-  await checkEventFilters();
+  await checkLocationLinks();
   const before = '2027-01-17T13:59:59.999Z';
   const after = '2027-01-17T14:00:00.000Z';
   const detail = '/goldcoast/events/dan-bates';

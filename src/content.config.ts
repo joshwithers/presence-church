@@ -13,7 +13,7 @@ const events = defineCollection({
   loader: load('events'),
   schema: ({ image }) => z.object({
     title: z.string(), description: z.string(), campus: reference('locations'),
-    category: z.string().trim().min(1), startsOn: z.iso.date(), expiresOn: z.iso.date(), time: z.string(), venue: z.string(),
+    category: z.string().trim().min(1).optional(), startsOn: z.iso.date(), expiresOn: z.iso.date(), time: z.string(), venue: z.string(),
     expandOnCampus: z.boolean().default(false),
     poster: image().optional(), posterAlt: z.string().min(1).optional(),
   }).refine(e => e.expiresOn >= e.startsOn, 'An event must remain visible through its start date.')

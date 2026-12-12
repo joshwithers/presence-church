@@ -1,38 +1,33 @@
 ---
 import { getCollection } from 'astro:content';
 import EventCard from './lexington/gerstner/sections/events/EventCard.astro';
+import Text from './lexington/gerstner/fundations/elements/Text.astro';
 import EventWindow from './EventWindow.astro';
 import { calendarEvents } from '@/lib/events';
 import { byOrder } from '@/lib/site';
+
 const { campus, filterable = false } = Astro.props as { campus?: string; filterable?: boolean };
 const events = await calendarEvents(campus);
 const locations = filterable ? (await getCollection('locations')).sort(byOrder) : [];
-const categories = [...new Set(events.map(e => e.data.category))].sort();
 ---
-{filterable && <form action="/events" method="get" class="event-filters" data-static-event-filters aria-label="Filter church events">
-  <label>Event name<input type="search" name="q" maxlength="120" /></label>
-  <label>Event type<select name="type">
-    <option value="">All event types</option>
-    {categories.map(category => <option value={category} data-choice="type">{category}</option>)}
-  </select></label>
-  <label>Location<select name="campus">
-    <option value="">All locations</option>
-    {locations.map(location => <option value={location.id} data-choice="campus">{location.data.name}</option>)}
-  </select></label>
-  <div class="filter-actions"><button class="pill dark" type="submit">Filter events</button><a href="/events">Clear filters</a></div>
-</form>}
+{filterable && <nav class="event-locations" aria-label="Events by location" data-static-location-nav data-locations={locations.map(location => location.id).join(' ')}>
+  <Text tag="a" variant="displaySM" href="/events" aria-current="page" data-location="">All locations</Text>
+  {locations.map(location =>
+    <Text tag="a" variant="displaySM" href={'/events?campus=' + encodeURIComponent(location.id)} data-location={location.id}>{location.data.name}</Text>
+  )}
+</nav>}
 <h2 class="sr-only">Event listings</h2>
 <div class="event-directory">
   {events.map(event => <EventWindow {event} filterItem={filterable}><EventCard {event} /></EventWindow>)}
-  <p class="empty-events"><span data-default-empty={filterable || undefined}>There are no upcoming events listed. <a href="/#locations">Contact your campus</a> for service information.</span>{filterable && <span data-filter-empty hidden>No events match these filters. <a href="/events">See all upcoming events</a>.</span>}</p>
+  <p class="empty-events">There are no upcoming events listed. <a href="/#locations">Contact your campus</a> for service information.</p>
 </div>
 
 <script>
-  import { applyEventFilters } from '@/lib/event-filters.mjs';
-  // Only a static preview needs to apply the URL to the DOM.
-  if (location.search && document.querySelector('form[data-static-event-filters]')) {
-    applyEventFilters(new URLSearchParams(location.search),
-      (selector: string, apply: (element: Element) => void) => document.querySelectorAll(selector).forEach(apply),
-      (input: HTMLInputElement, value: string) => { input.value = value; });
+  import { filterEventsByLocation } from '@/lib/event-filters.mjs';
+
+  // The Worker renders the selection itself. Static previews use the same rules.
+  if (location.search && document.querySelector('[data-static-location-nav]')) {
+    filterEventsByLocation(new URLSearchParams(location.search), (selector: string, apply: (element: Element) => void) =>
+      document.querySelectorAll(selector).forEach(apply));
   }
 </script>

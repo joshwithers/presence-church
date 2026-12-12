@@ -7,7 +7,5 @@ const campus = await getEntry(event.data.campus);
 const { timeZone } = campus.data;
 const until = event.data.expiresOn;
 ---
-<div data-event-name={filterItem ? event.data.title : undefined}
-  data-event-type={filterItem ? event.data.category : undefined}
-  data-event-campus={filterItem ? event.data.campus.id : undefined}
+<div data-event-campus={filterItem ? event.data.campus.id : undefined}
   data-event-until={until} data-event-zone={timeZone} data-event-state={after ? 'ended' : 'active'} hidden={ended(until, timeZone) !== after}><slot /></div>

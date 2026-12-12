@@ -1,0 +1,8 @@
+---
+import { getEntry, type CollectionEntry } from 'astro:content';
+import Text from './lexington/gerstner/fundations/elements/Text.astro';
+
+const { event } = Astro.props as { event: CollectionEntry<'events'> };
+const campus = await getEntry(event.data.campus);
+---
+<Text tag="span" variant="textXS" class="mt-2 block font-medium uppercase tracking-wide">{campus.data.name}</Text>

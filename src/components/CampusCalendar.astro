@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import { calendarEvents } from '@/lib/events';
 import EventWindow from './EventWindow.astro';
+import EventCampus from './EventCampus.astro';
 import EventPoster from './EventPoster.astro';
 import Photo from './Photo.astro';
 import ChurchForm from './ChurchForm.astro';
@@ -17,6 +18,7 @@ const dates = new Intl.DateTimeFormat('en-AU', { day:'numeric', month:'long', ti
   const expanded = event.data.expandOnCampus ? await render(event) : undefined;
   return <EventWindow {event}>{expanded ? <>
     <h3><a href={pathOf(event)}>{event.data.title}</a></h3>
+    <EventCampus {event} />
     <EventPoster {event} /><expanded.Content components={{ Photo, ChurchForm, Gallery, YouTube }} />
-  </> : <p><time datetime={event.data.startsOn}>{date}</time> · <a href={pathOf(event)}>{event.data.title}</a> · {event.data.time}</p>}</EventWindow>;
+  </> : <p><time datetime={event.data.startsOn}>{date}</time> · <a href={pathOf(event)}>{event.data.title}</a> · {event.data.time}<EventCampus {event} /></p>}</EventWindow>;
 }))}</div>
