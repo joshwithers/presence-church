@@ -32,6 +32,7 @@ jobs:
             worker/
             src/lib/calendar.mjs
             src/lib/event-filters.mjs
+            src/lib/share.mjs
             src/data/forms.json
             .astro/form-routes.json
             .astro/markdown-routes.json

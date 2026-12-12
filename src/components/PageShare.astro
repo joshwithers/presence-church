@@ -1,0 +1,82 @@
+---
+import Wrapper from './lexington/gerstner/fundations/containers/Wrapper.astro';
+import Text from './lexington/gerstner/fundations/elements/Text.astro';
+import Plus from './lexington/gerstner/fundations/icons/Plus.astro';
+import { shareQrPath } from '@/lib/share.mjs';
+
+interface Props { url: string; title: string; }
+const { url, title } = Astro.props;
+const path = new URL(url).pathname;
+const fields = [
+  { id: 'share-url', label: 'Page URL', value: url },
+  { id: 'share-post', label: 'Title and URL', value: title + ' ' + url },
+];
+---
+<section aria-label="Share this page">
+  <Wrapper variant="standard" class="py-2">
+    <details class="group" data-page-share>
+      <summary class="inline-flex min-h-11 cursor-pointer list-none items-center gap-2">
+        <Plus size="sm" class="group-open:rotate-45" aria-hidden="true" />
+        <Text tag="span" variant="textSM" class="font-medium">Share this page</Text>
+      </summary>
+      <div class="grid gap-x-8 gap-y-3 pb-4 md:grid-cols-12">
+        {fields.map(field => <div class="min-w-0 md:col-span-4">
+          <label for={field.id} class="block text-xs font-medium uppercase">{field.label}</label>
+          <div class="flex items-center gap-2">
+            <input id={field.id} value={field.value} readonly data-share-value
+              class="min-h-11 w-full min-w-0 border-b border-muted-foreground bg-transparent text-base" />
+            <button type="button" data-copy={field.id} hidden aria-label={'Copy ' + field.label}
+              class="min-h-11 px-2 text-sm underline">Copy</button>
+          </div>
+        </div>)}
+        <div class="md:col-span-4">
+          <Text variant="textXS" class="font-medium uppercase">Download QR code</Text>
+          <div class="flex gap-4">
+            {(['png', 'svg'] as const).map(format => <a data-share-qr={format} href={shareQrPath(path, format)}
+              download aria-label={'Download QR code as ' + format.toUpperCase()}
+              class="inline-flex min-h-11 items-center text-sm underline">{format.toUpperCase()}</a>)}
+          </div>
+        </div>
+        <p role="status" aria-live="polite" class="min-h-5 text-sm md:col-span-12"></p>
+      </div>
+    </details>
+  </Wrapper>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLDetailsElement>('[data-page-share]').forEach(share => {
+    const status = share.querySelector<HTMLElement>('[role="status"]')!;
+    let attempt = 0;
+    let timeout: ReturnType<typeof setTimeout>;
+    async function copy(field: HTMLInputElement) {
+      const current = ++attempt;
+      clearTimeout(timeout);
+      status.textContent = '';
+      field.focus();
+      field.select();
+      try {
+        await navigator.clipboard.writeText(field.value);
+        if (current !== attempt) return;
+        status.textContent = 'Copied';
+      } catch {
+        // Let the pointer's native caret placement finish before restoring the selection.
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+        if (current !== attempt) return;
+        if (document.activeElement !== field) return;
+        field.select();
+        status.textContent = 'Text selected. Use your device’s Copy command.';
+      }
+      timeout = setTimeout(() => { status.textContent = ''; }, 3000);
+    }
+    for (const field of share.querySelectorAll<HTMLInputElement>('[data-share-value]')) {
+      field.addEventListener('click', () => copy(field));
+      field.addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); copy(field); }
+      });
+    }
+    for (const button of share.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
+      button.hidden = false;
+      button.addEventListener('click', () => copy(document.getElementById(button.dataset.copy!) as HTMLInputElement));
+    }
+  });
+</script>

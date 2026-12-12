@@ -11,7 +11,7 @@
     "build": "astro build && node scripts/build-routes.mjs && node scripts/check-site.mjs",
     "check": "astro check",
     "deploy": "npm run build && wrangler deploy",
-    "test": "node --test scripts/check-forms.mjs scripts/check-instagram.mjs && node scripts/check-calendar.mjs"
+    "test": "node --test scripts/check-forms.mjs scripts/check-instagram.mjs scripts/check-share-qr.mjs && node scripts/check-calendar.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",

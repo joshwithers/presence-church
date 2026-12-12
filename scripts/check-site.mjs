@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'parse5';
+import { shareQrPath } from '../src/lib/share.mjs';
 
 const root = path.resolve('dist');
 import { siteOrigin as origin } from '../site.config.mjs';
@@ -38,6 +39,11 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
   titles.add(title);
   assert(nodes.some(n => n.attr.name === 'description' && n.attr.content), 'Missing description on ' + route);
   assert(nodes.some(n => n.attr.rel === 'canonical' && n.attr.href === origin + route), 'Incorrect canonical on ' + route);
+  const shareInputs = nodes.filter(n => n.name === 'input' && 'data-share-value' in n.attr);
+  assert.deepEqual(shareInputs.map(n => n.attr.value), [origin + route, title + ' ' + origin + route], 'Incorrect share fields on ' + route);
+  assert(shareInputs.every(n => 'readonly' in n.attr));
+  const qrDownloads = nodes.filter(n => n.name === 'a' && 'data-share-qr' in n.attr && 'download' in n.attr);
+  assert.deepEqual(qrDownloads.map(n => n.attr.href), ['png','svg'].map(format => shareQrPath(route,format)));
   const mdPath = route === '/' ? '/index.md' : route + '.md';
   const md = utf8.decode(await readFile(path.join(root, mdPath)));
   assert(md.startsWith('# ') && md.endsWith('\n'), 'Markdown title or newline missing: ' + route);

@@ -50,6 +50,17 @@ async function checkLocationLinks() {
     assert(campus);
     const filtered = parse(await getAt(url, now));
     assert.deepEqual(current(filtered), [textOf(link)]);
+    const fields = elements(filtered, 'input').filter(n => attribute(n,'data-share-value') !== undefined);
+    const canonical = attribute(elements(filtered,'link').find(n => attribute(n,'rel') === 'canonical'), 'href');
+    const shareUrl = new URL(url, canonical).href;
+    assert.deepEqual(fields.map(n => attribute(n,'value')), [shareUrl, textOf(elements(filtered,'title')[0]) + ' ' + shareUrl]);
+    const downloads = elements(filtered,'a').filter(n => attribute(n,'data-share-qr') !== undefined);
+    assert.equal(downloads.length, 2);
+    for (const item of downloads) {
+      const href = attribute(item,'href');
+      assert(href.includes(campus), href);
+      assert.equal((await worker.fetch(href, {method:'HEAD'})).status, 200, href);
+    }
     const local = await worker.fetch('/' + campus + '/events', { headers: { 'X-Test-Now': now } });
     assert.equal(local.status, 200);
     const localCards = eventCards(parse(await local.text()));
