@@ -1,3 +1,7 @@
+## Site handover
+
+For Kent’s launch, follow [LAUNCH.md](LAUNCH.md). It covers the production Worker, form email, Instagram, the domain switch and rollback.
+
 ## Gerstner design (Lexington)
 
 # Gerstner design system

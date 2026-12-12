@@ -93,7 +93,7 @@ summary::-webkit-details-marker { display:none; }
 .article-nav a {font-size:.86rem;line-height:1.35;}
 .prose {font-weight:400;font-size:clamp(1.02rem,1.3vw,1.25rem);line-height:1.55;max-width:47rem;min-width:0;overflow-wrap:anywhere;}
 .prose>:first-child {margin-top:0!important;}
-.prose :where(p,ul,ol,form,fieldset,.gallery,.article-photo,details,table,iframe,video,.form-handoff) {margin-top:1.15rem;}
+.prose :where(p,ul,ol,form,fieldset,.gallery,.article-photo,details,table,iframe,video) {margin-top:1.15rem;}
 .prose :where(h2,h3) {font-weight:500;letter-spacing:-.04em;line-height:1.08;text-wrap:pretty;}
 .prose h2 {font-size:clamp(1.8rem,3.3vw,3.6rem); margin-top:2.9rem;}
 .prose h3 {font-size:clamp(1.3rem,2.3vw,2.15rem); margin-top:1.9rem;}
@@ -110,8 +110,6 @@ summary::-webkit-details-marker { display:none; }
 .newsletter,.prose #disc-assessment {max-width:40rem;} .prose form>label {display:block;margin-top:1.2rem;}
 .prose input:not([type=radio],[type=hidden]) {display:block;border-bottom:1px solid #595959;width:100%;padding:.5rem .1rem;background:white;border-radius:0;min-height:2.75rem;}
 .prose form>.pill {margin-top:1.2rem;}
-.form-handoff {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;}
-.form-handoff small {color:#555;font-size:.82rem;}
 .disc-group h2 small {font-size:1rem;letter-spacing:0;}
 .scale {display:flex;flex-wrap:wrap;gap:1rem;} .scale label {padding:.25rem .2rem;}
 .missing {padding-block:6rem;} .missing .page-title {margin-block:1rem 2rem;}
@@ -161,3 +159,13 @@ summary::-webkit-details-marker { display:none; }
 .video-preview img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;}
 .video-preview .pill {max-width:90%;text-align:center;}
 .video-slot .video-player {margin-top:0;}
+
+.church-form {max-width:39rem;}
+.church-form .form-field,.church-form fieldset,.church-form .form-section {margin-top:1.35rem;}
+.church-form label,.church-form legend,.church-form small {display:block;}
+.church-form small,.church-form .form-note {font-size:.9rem;}
+.church-form .form-choice {display:flex;gap:.65rem;align-items:baseline;margin-top:.45rem;}
+.prose .church-form input[type=checkbox] {width:1rem;height:1rem;min-height:0;padding:0;flex-shrink:0;}
+.church-form select,.church-form textarea {display:block;width:100%;max-width:100%;padding:.6rem 0;border-bottom:1px solid currentColor;background:var(--color-background);color:inherit;}
+.church-form select {appearance:auto;}
+.church-form button:disabled {opacity:.65;}

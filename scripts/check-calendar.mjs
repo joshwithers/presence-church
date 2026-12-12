@@ -29,8 +29,8 @@ try {
     assert(!(await getAt(path, after)).includes('href="' + detail + '"'), path);
   }
   const mission = '/philippines/events/mission-trip-2027';
-  assert.match(await getAt(mission, '2027-02-26T15:59:59Z'), /squarespace.com\/missions#/);
-  assert.doesNotMatch(await getAt(mission, '2027-02-26T16:00:00Z'), /squarespace.com\/missions#/);
+  assert.match(await getAt(mission, '2027-02-26T15:59:59Z'), /action="\/forms\/missions"/);
+  assert.doesNotMatch(await getAt(mission, '2027-02-26T16:00:00Z'), /action="\/forms\/missions"/);
   const directory = await getAt('/events', '2027-02-27T00:00:00Z');
   assert.doesNotMatch(directory, /class="group event-card/);
   assert.match(directory, /There are no upcoming events listed/);

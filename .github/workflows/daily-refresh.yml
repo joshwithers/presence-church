@@ -1,0 +1,28 @@
+name: Daily Instagram rebuild
+on:
+  schedule:
+    - cron: '23 18 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  request-build:
+    if: vars.INSTAGRAM_DAILY_REFRESH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger the church's connected Cloudflare build
+        env:
+          HOOK: ${{ secrets.PRESENCE_DEPLOY_HOOK }}
+        run: |
+          node --input-type=module <<'JS'
+          let hook;
+          try { hook = new URL(process.env.HOOK); } catch { throw new Error('Set PRESENCE_DEPLOY_HOOK in repository secrets.'); }
+          if (hook?.origin !== 'https://api.cloudflare.com' || !hook.pathname.startsWith('/client/v4/workers/builds/deploy_hooks/')) {
+            throw new Error('Set PRESENCE_DEPLOY_HOOK to the production Worker build hook.');
+          }
+          const response = await fetch(hook, {method: 'POST', redirect: 'error', signal: AbortSignal.timeout(15000)})
+            .catch(() => { throw new Error('Could not reach the Cloudflare build hook.'); });
+          if (!response.ok) throw new Error('Cloudflare returned HTTP ' + response.status);
+          const body = await response.json();
+          if (!body.success || !body.result?.build_uuid) throw new Error('Cloudflare did not confirm a build.');
+          console.log('Cloudflare queued build ' + body.result.build_uuid + '. Check its result in Workers Builds.');
+          JS

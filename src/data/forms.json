@@ -1,142 +1,1311 @@
 {
   "alphacourse": {
     "label": "Register for Alpha",
-    "url": "https://presencechurch.squarespace.com/alphacourse#block-yui_3_17_2_3_1517364165050_13931"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      }
+    ]
   },
   "baptism": {
     "label": "Register for baptism",
-    "url": "https://presencechurch.squarespace.com/baptism#block-yui_3_17_2_1_1531875242798_5884"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address",
+        "required": true
+      },
+      {
+        "id": "contact-phone-number",
+        "type": "tel",
+        "label": "Contact Phone Number",
+        "required": true
+      }
+    ],
+    "confirmation": "Thank you. A member of our welcome team will be in touch about baptism."
   },
   "cg-mid-term-report": {
     "label": "Send a group update",
-    "url": "https://presencechurch.squarespace.com/cg-mid-term-report#block-yui_3_17_2_1_1785281410443_2954"
+    "inbox": "groups",
+    "fields": [
+      {
+        "id": "group-leaders-name",
+        "type": "text",
+        "label": "Group Leaders Name",
+        "required": true
+      },
+      {
+        "id": "co-leaders-name",
+        "type": "text",
+        "label": "Co-leaders name",
+        "required": true
+      },
+      {
+        "id": "date-of-most-recent-group-meeting",
+        "type": "date",
+        "label": "Date of most recent group meeting",
+        "required": true
+      },
+      {
+        "id": "how-many-in-attendance-at-most-recent-group-meetin",
+        "type": "text",
+        "label": "How many in attendance at most recent group meeting?",
+        "required": true
+      },
+      {
+        "id": "please-add-any-additional-relevant-information-reg",
+        "type": "textarea",
+        "label": "Please add any additional relevant information regarding the groups health/status."
+      }
+    ]
   },
   "cgupdate": {
     "label": "Update your group details",
-    "url": "https://presencechurch.squarespace.com/cgupdate#block-yui_3_17_2_1_1780277681248_3067"
+    "inbox": "groups",
+    "fields": [
+      {
+        "id": "leader-s-name",
+        "type": "text",
+        "label": "Leader's Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "mobile",
+        "type": "tel",
+        "label": "Mobile",
+        "required": true
+      },
+      {
+        "id": "what-day-is-the-group-held",
+        "type": "select",
+        "label": "What day is the group held?",
+        "required": true,
+        "options": [
+          "Mon",
+          "Tues",
+          "Wed",
+          "Thu",
+          "Fri",
+          "Sat",
+          "Sun"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "what-time-is-the-group-held",
+        "type": "text",
+        "label": "What time is the group held?",
+        "required": true
+      },
+      {
+        "id": "what-suburb-is-the-group-held-in",
+        "type": "text",
+        "label": "What suburb is the group held in?",
+        "required": true
+      },
+      {
+        "id": "frequency",
+        "type": "select",
+        "label": "Frequency",
+        "required": true,
+        "options": [
+          "Weekly",
+          "Fortnightly"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "what-is-the-style-description-of-group",
+        "type": "text",
+        "label": "What is the style/description of group?",
+        "required": true,
+        "help": "e.g. Couples, Bible Study, Singles"
+      },
+      {
+        "id": "what-is-the-welcome-age-range-of-group",
+        "type": "text",
+        "label": "What is the welcome age range of group?",
+        "required": true
+      },
+      {
+        "id": "what-is-the-gender-of-group",
+        "type": "text",
+        "label": "What is the gender of group?",
+        "required": true,
+        "help": "Mixed, Male, Female"
+      },
+      {
+        "id": "name-and-contact-of-co-leader",
+        "type": "text",
+        "label": "Name and contact of co leader",
+        "required": true,
+        "help": "e.g. Mavis Brown 04000000. Write \"none\" if you don't have one."
+      },
+      {
+        "id": "how-many-attend-group-currently",
+        "type": "text",
+        "label": "How many attend group currently?",
+        "required": true,
+        "help": "Base on attendance from most recent group meeting"
+      }
+    ]
   },
   "cmasdaylunch": {
     "label": "Register for Christmas lunch",
-    "url": "https://presencechurch.squarespace.com/cmasdaylunch#block-yui_3_17_2_1_1796184431970_3726"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone-number",
+        "type": "tel",
+        "label": "Phone Number",
+        "required": true
+      },
+      {
+        "id": "i-am-able-to-bring",
+        "type": "select",
+        "label": "I am able to bring",
+        "options": [
+          "Snacks to share",
+          "Savoury food to share",
+          "Dessert food to share"
+        ],
+        "help": "Please don't feel any pressure to bring any food. All people are welcome.",
+        "placeholder": "Select an option"
+      }
+    ]
   },
   "college": {
     "label": "Register your interest in college",
-    "url": "https://presencechurch.squarespace.com/college#block-c95da71e7bd0bf8b4bac"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      }
+    ]
   },
   "cwp": {
     "label": "Request a call back",
-    "url": "https://presencechurch.squarespace.com/cwp#block-yui_3_17_2_1_1724716433574_9286"
+    "inbox": "pastoral",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "contact-mobile",
+        "type": "tel",
+        "label": "Contact Mobile",
+        "required": true
+      }
+    ]
   },
   "events-form": {
     "label": "Enquire about venue hire",
-    "url": "https://presencechurch.squarespace.com/events-form#block-yui_3_17_2_1_1739057037666_1706"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "business-name-church",
+        "type": "text",
+        "label": "Business Name/Church",
+        "required": true
+      },
+      {
+        "id": "first-name",
+        "type": "text",
+        "label": "First name",
+        "required": true
+      },
+      {
+        "id": "last-name",
+        "type": "text",
+        "label": "Last name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "news-opt-in",
+        "type": "checkbox",
+        "label": "",
+        "options": [
+          "Sign up for news and updates"
+        ]
+      },
+      {
+        "id": "your-phone-number",
+        "type": "tel",
+        "label": "Your phone number"
+      },
+      {
+        "id": "date-dates-for-your-event",
+        "type": "textarea",
+        "label": "Date/dates for your event"
+      },
+      {
+        "id": "number-of-guests",
+        "type": "number",
+        "label": "Number of Guests"
+      },
+      {
+        "id": "do-you-need-catering",
+        "type": "select",
+        "label": "Do you need catering?",
+        "required": true,
+        "options": [
+          "Yes",
+          "No"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "any-additional-comments",
+        "type": "text",
+        "label": "Any additional comments"
+      }
+    ]
   },
   "freedom": {
     "label": "Request a prayer appointment",
-    "url": "https://presencechurch.squarespace.com/freedom#block-yui_3_17_2_1_1620888242017_10957"
+    "inbox": "pastoral",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "subject",
+        "type": "text",
+        "label": "Subject",
+        "required": true
+      },
+      {
+        "id": "message",
+        "type": "textarea",
+        "label": "Message",
+        "required": true
+      },
+      {
+        "id": "contact-phone",
+        "type": "tel",
+        "label": "Contact Phone"
+      }
+    ]
   },
   "general-call-back-form": {
     "label": "Request a call back",
-    "url": "https://presencechurch.squarespace.com/general-call-back-form#block-yui_3_17_2_17_1517364165050_4187"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name:",
+        "required": true
+      },
+      {
+        "id": "call-me-back-about",
+        "type": "text",
+        "label": "Call Me Back About:",
+        "required": true
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address",
+        "required": true
+      },
+      {
+        "id": "phone-number",
+        "type": "tel",
+        "label": "Phone Number",
+        "required": true
+      }
+    ]
   },
   "gtc": {
     "label": "Register for Growth Track",
-    "url": "https://presencechurch.squarespace.com/gtc#block-yui_3_17_2_1_1531876438189_31465"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "first-name",
+        "type": "text",
+        "label": "First Name",
+        "required": true
+      },
+      {
+        "id": "last-name",
+        "type": "text",
+        "label": "Last Name",
+        "required": true
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address",
+        "required": true
+      },
+      {
+        "id": "contact-phone-number",
+        "type": "tel",
+        "label": "Contact Phone Number",
+        "required": true
+      }
+    ]
   },
   "i-have-decided": {
     "label": "Share your decision",
-    "url": "https://presencechurch.squarespace.com/i-have-decided#block-yui_3_17_2_1_1560902723760_10144"
+    "inbox": "pastoral",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "please-contact-me-about",
+        "type": "checkbox",
+        "label": "Please contact me about:",
+        "options": [
+          "Getting a free Bible",
+          "The New Christians Course",
+          "Coming to Church"
+        ]
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone"
+      },
+      {
+        "id": "suburb",
+        "type": "text",
+        "label": "Suburb",
+        "required": true
+      }
+    ]
   },
   "joinconnect": {
     "label": "Enquire about a connect group",
-    "url": "https://presencechurch.squarespace.com/joinconnect#block-yui_3_17_2_1_1705780959913_2917"
+    "inbox": "groups",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      }
+    ],
+    "confirmation": "Thank you. The team will contact you this week."
   },
   "men": {
     "label": "Register for breakfast",
-    "url": "https://presencechurch.squarespace.com/men#block-yui_3_17_2_1_1615957190360_9217"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      }
+    ]
   },
   "missions": {
     "label": "Enquire about the mission trip",
-    "url": "https://presencechurch.squarespace.com/missions#block-yui_3_17_2_1_1651009947695_36272"
+    "inbox": "philippines",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      }
+    ]
   },
   "path": {
     "label": "Register your interest in The Path",
-    "url": "https://presencechurch.squarespace.com/path#block-yui_3_17_2_1_1761609815587_103718"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      }
+    ]
   },
   "pbm": {
     "label": "Register for the business event",
-    "url": "https://presencechurch.squarespace.com/pbm#block-yui_3_17_2_1_1755646479284_11183"
+    "inbox": "business",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone"
+      }
+    ]
   },
   "pbmcourse": {
     "label": "Enquire about the conference",
-    "url": "https://presencechurch.squarespace.com/pbmcourse#block-yui_3_17_2_1_1725945636624_2008"
+    "inbox": "business",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      }
+    ]
   },
   "pbmmentor": {
     "label": "Enquire about mentoring",
-    "url": "https://presencechurch.squarespace.com/pbmmentor#block-yui_3_17_2_1_1725859444535_2018"
+    "inbox": "business",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone"
+      }
+    ]
   },
   "pbmpd": {
     "label": "Register your interest",
-    "url": "https://presencechurch.squarespace.com/pbmpd#block-yui_3_17_2_1_1725858232448_1877"
+    "inbox": "business",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email"
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone"
+      }
+    ]
   },
   "pbmreg": {
     "label": "Register your business",
-    "url": "https://presencechurch.squarespace.com/pbmreg#block-yui_3_17_2_1_1731366995974_2086"
+    "inbox": "business",
+    "fields": [
+      {
+        "id": "business-name",
+        "type": "text",
+        "label": "Business Name",
+        "required": true
+      },
+      {
+        "id": "contact-name",
+        "type": "text",
+        "label": "Contact Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone-number",
+        "type": "tel",
+        "label": "Phone Number",
+        "required": true
+      },
+      {
+        "id": "website",
+        "type": "text",
+        "label": "Website"
+      },
+      {
+        "id": "type-of-business",
+        "type": "section",
+        "label": "Type of Business",
+        "help": "Select the business categories that apply the most to you"
+      },
+      {
+        "id": "hospitality",
+        "type": "select",
+        "label": "Hospitality",
+        "options": [
+          "Restaurant/café",
+          "Coffee shop",
+          "Catering",
+          "Food service and supply"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "property-maintenance",
+        "type": "select",
+        "label": "Property Maintenance",
+        "options": [
+          "Electrical",
+          "Plumbing",
+          "Building",
+          "Landscaping",
+          "Gardening",
+          "Mowing",
+          "Building material and supplies"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "healthcare",
+        "type": "select",
+        "label": "Healthcare",
+        "options": [
+          "General Practice",
+          "Dental",
+          "Allied Health",
+          "Pharmacy"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "financial-services",
+        "type": "select",
+        "label": "Financial Services",
+        "options": [
+          "Insurance",
+          "Accounting and booking keeping",
+          "Investment",
+          "Financial advice"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "education",
+        "type": "select",
+        "label": "Education",
+        "options": [
+          "Early childhood",
+          "Training",
+          "ESL support"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "transport",
+        "type": "select",
+        "label": "Transport",
+        "options": [
+          "Taxi/Ride Share",
+          "Storage and warehousing"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "real-estate",
+        "type": "select",
+        "label": "Real Estate",
+        "options": [
+          "Property management",
+          "Property sales"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "automotive",
+        "type": "select",
+        "label": "Automotive",
+        "options": [
+          "Car sales",
+          "Rentals"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "accommodation",
+        "type": "select",
+        "label": "Accommodation",
+        "options": [
+          "Long term",
+          "Short term"
+        ],
+        "placeholder": "Select an option"
+      },
+      {
+        "id": "other",
+        "type": "text",
+        "label": "Other",
+        "help": "If you can't find a suitable category, write one here."
+      },
+      {
+        "id": "consent-to-share",
+        "type": "checkbox",
+        "label": "Consent to share",
+        "required": true,
+        "options": [
+          "I consent to Presence Church sharing this information."
+        ]
+      }
+    ]
   },
   "philippines": {
     "label": "Enquire about the Philippines campus",
-    "url": "https://presencechurch.squarespace.com/philippines#block-b95ccc0b660590ce9a84"
+    "inbox": "philippines",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "message",
+        "type": "textarea",
+        "label": "Message",
+        "required": true
+      }
+    ]
   },
   "prayer-requestpraise-report": {
     "label": "Share a prayer request or praise report",
-    "url": "https://presencechurch.squarespace.com/prayer-requestpraise-report#block-yui_3_17_2_15_1492566196209_15816"
+    "inbox": "pastoral",
+    "fields": [
+      {
+        "id": "select-option",
+        "type": "select",
+        "label": "Select Option",
+        "required": true,
+        "options": [
+          "Prayer Request",
+          "Praise Report"
+        ]
+      },
+      {
+        "id": "share-with-prayer-network",
+        "type": "checkbox",
+        "label": "",
+        "options": [
+          "I consent to having this prayer request/praise report read out during the services and passed on to the prayer network."
+        ]
+      },
+      {
+        "id": "duty-of-care",
+        "type": "checkbox",
+        "label": "",
+        "required": true,
+        "options": [
+          "I understand that disclosures of self-harm or suicide risk will be reported to emergency services as required by our duty of care to ensure safety."
+        ]
+      },
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address",
+        "required": true
+      },
+      {
+        "id": "what-is-your-prayer-request-or-praise-report",
+        "type": "textarea",
+        "label": "What is your prayer request or praise report?",
+        "required": true
+      }
+    ],
+    "confirmation": "Thank you for sharing your prayer request or praise report. Your message has been sent to the prayer team. You can send an update to prayer@presence.org.au."
   },
   "prayer": {
     "label": "Register for the prayer ministry",
-    "url": "https://presencechurch.squarespace.com/prayer#block-yui_3_17_2_1_1614048812297_52364"
+    "inbox": "pastoral",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "message",
+        "type": "textarea",
+        "label": "Message",
+        "required": true
+      }
+    ]
   },
   "prayerapp": {
     "label": "Share a prayer request or praise report",
-    "url": "https://presencechurch.squarespace.com/prayerapp#block-234e8317f2969c191c75"
+    "inbox": "pastoral",
+    "fields": [
+      {
+        "id": "select-option",
+        "type": "select",
+        "label": "Select Option",
+        "options": [
+          "Prayer Request",
+          "Praise Report"
+        ]
+      },
+      {
+        "id": "share-with-prayer-network",
+        "type": "checkbox",
+        "label": "",
+        "options": [
+          "I consent to having this prayer request/praise report read out during the services and passed on to the prayer network."
+        ]
+      },
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address",
+        "required": true
+      },
+      {
+        "id": "message",
+        "type": "textarea",
+        "label": "Message",
+        "required": true
+      }
+    ]
   },
   "rel101": {
     "label": "Register for Relationships 101",
-    "url": "https://presencechurch.squarespace.com/rel101#block-yui_3_17_2_1_1779759578235_2904"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      }
+    ]
   },
   "send-us-an-email": {
     "label": "Send an enquiry",
-    "url": "https://presencechurch.squarespace.com/send-us-an-email#block-ec39d2ee6f210f199556"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address",
+        "required": true
+      },
+      {
+        "id": "subject",
+        "type": "text",
+        "label": "Subject",
+        "required": true
+      },
+      {
+        "id": "message",
+        "type": "textarea",
+        "label": "Message",
+        "required": true
+      },
+      {
+        "id": "phone-optional",
+        "type": "tel",
+        "label": "Phone (optional)",
+        "required": true
+      }
+    ]
   },
   "streets": {
     "label": "Enquire about Street Presence",
-    "url": "https://presencechurch.squarespace.com/streets#block-yui_3_17_2_1_1752736378472_1683"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone"
+      }
+    ]
   },
   "toowoomba": {
     "label": "Enquire about Toowoomba",
-    "url": "https://presencechurch.squarespace.com/toowoomba#block-yui_3_17_2_1_1751245619725_11081"
+    "inbox": "toowoomba",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "message",
+        "type": "textarea",
+        "label": "Message",
+        "required": true
+      }
+    ]
   },
   "visitus": {
     "label": "Send an enquiry",
-    "url": "https://presencechurch.squarespace.com/visitus#block-83edb49c712cc6c03407"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "first-name",
+        "type": "text",
+        "label": "First name",
+        "required": true
+      },
+      {
+        "id": "last-name",
+        "type": "text",
+        "label": "Last name",
+        "required": true
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address",
+        "required": true
+      },
+      {
+        "id": "subject",
+        "type": "text",
+        "label": "Subject",
+        "required": true
+      },
+      {
+        "id": "message",
+        "type": "textarea",
+        "label": "Message",
+        "required": true
+      }
+    ]
   },
   "vol": {
     "label": "Volunteer at Presence",
-    "url": "https://presencechurch.squarespace.com/vol#block-yui_3_17_2_1_1748118029061_1685"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone-number",
+        "type": "tel",
+        "label": "Phone number",
+        "required": true
+      },
+      {
+        "id": "dropdown",
+        "type": "select",
+        "label": "Dropdown",
+        "options": [
+          "Welcome Team",
+          "24/7 Prayer Team",
+          "Kid's Team",
+          "Worship Team",
+          "Tech Team",
+          "Event Team",
+          "Pastoral Care",
+          "Social Media",
+          "Photography",
+          "Transformations",
+          "Outreach Team",
+          "Cafe Team",
+          "Decision Team",
+          "Religious Instruction",
+          "Streets Ministry"
+        ],
+        "placeholder": "Select an option"
+      }
+    ],
+    "confirmation": "Thank you. A member of our team will call you."
   },
   "volmovie": {
     "label": "Register for the movie",
-    "url": "https://presencechurch.squarespace.com/volmovie#block-yui_3_17_2_1_1792268636815_1711"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "what-department-have-you-volunteered-in-this-year",
+        "type": "text",
+        "label": "What department have you volunteered in this year?",
+        "required": true
+      }
+    ]
   },
   "welcomecard": {
     "label": "Complete a welcome card",
-    "url": "https://presencechurch.squarespace.com/welcomecard#block-yui_3_17_2_1_1528698543767_3855"
+    "inbox": "pastoral",
+    "fields": [
+      {
+        "id": "last-name",
+        "type": "text",
+        "label": "Last Name"
+      },
+      {
+        "id": "first-name",
+        "type": "text",
+        "label": "First Name"
+      },
+      {
+        "id": "email-address",
+        "type": "email",
+        "label": "Email Address"
+      },
+      {
+        "id": "phone-number",
+        "type": "tel",
+        "label": "Phone Number"
+      },
+      {
+        "id": "suburb",
+        "type": "text",
+        "label": "Suburb"
+      },
+      {
+        "id": "spouse-partner-name",
+        "type": "text",
+        "label": "Spouse/Partner Name"
+      },
+      {
+        "id": "first-time-decision",
+        "type": "checkbox",
+        "label": "First time decision",
+        "options": [
+          "First time decision"
+        ]
+      },
+      {
+        "id": "re-dedication",
+        "type": "checkbox",
+        "label": "Re-dedication",
+        "options": [
+          "Re-dedication"
+        ]
+      },
+      {
+        "id": "growth-track-interest",
+        "type": "checkbox",
+        "label": "Growth Track Interest",
+        "options": [
+          "Growth Track Interest"
+        ]
+      },
+      {
+        "id": "connect-group-interest",
+        "type": "checkbox",
+        "label": "Connect Group Interest",
+        "options": [
+          "Connect Group Interest"
+        ]
+      },
+      {
+        "id": "alpha-course-interest",
+        "type": "checkbox",
+        "label": "Alpha Course Interest",
+        "options": [
+          "Alpha Course Interest"
+        ]
+      },
+      {
+        "id": "pastoral-care",
+        "type": "checkbox",
+        "label": "Pastoral Care",
+        "options": [
+          "Call",
+          "Meeting"
+        ]
+      }
+    ]
   },
   "welcomeparty": {
     "label": "Register for the welcome party",
-    "url": "https://presencechurch.squarespace.com/welcomeparty#block-51b5b788d6cf45a61263"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "mobile",
+        "type": "tel",
+        "label": "Mobile",
+        "required": true
+      }
+    ]
   },
   "youngadults": {
     "label": "Request a call from Young Adults",
-    "url": "https://presencechurch.squarespace.com/youngadults#block-yui_3_17_2_1_1762226980800_2836"
+    "inbox": "office",
+    "fields": [
+      {
+        "id": "name",
+        "type": "text",
+        "label": "Name",
+        "required": true
+      },
+      {
+        "id": "email",
+        "type": "email",
+        "label": "Email",
+        "required": true
+      },
+      {
+        "id": "phone",
+        "type": "tel",
+        "label": "Phone",
+        "required": true
+      },
+      {
+        "id": "age",
+        "type": "text",
+        "label": "Age"
+      }
+    ]
   }
 }

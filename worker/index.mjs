@@ -1,9 +1,11 @@
 import paths from '../.astro/calendar-routes.json' with { type: 'json' };
+import { handleForm } from './forms.mjs';
 import { ended } from '../src/lib/calendar.mjs';
 
 const calendarPages = new Set(paths);
 
 export async function serve(request, env, now = new Date()) {
+  if (new URL(request.url).pathname.startsWith('/forms/')) return handleForm(request,env,now);
   let pathname;
   try { pathname = decodeURIComponent(new URL(request.url).pathname); }
   catch { return env.ASSETS.fetch(request); }

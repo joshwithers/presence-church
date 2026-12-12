@@ -16,5 +16,8 @@
       "!/media/*"
     ]
   },
-  "main": "worker/index.mjs"
+  "main": "worker/index.mjs",
+  "vars": {
+    "FORM_MODE": "preview"
+  }
 }

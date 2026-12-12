@@ -1,6 +1,55 @@
 ---
-import forms from '@/data/forms.json';
-const { name } = Astro.props as { name: keyof typeof forms };
-const { url, label } = forms[name];
+import definitions from '@/data/forms.json';
+interface Field { id:string; label:string; type:'text'|'email'|'tel'|'date'|'number'|'select'|'checkbox'|'textarea'|'section'; required?:boolean; options?:string[]; help?:string; placeholder?:string; }
+const { name } = Astro.props as { name: keyof typeof definitions };
+const { label, fields } = definitions[name] as { label:string; fields:Field[] };
+const prefix = 'form-' + name;
+const preview = import.meta.env.PUBLIC_DEPLOYMENT !== 'production';
 ---
-<div class="form-handoff"><a class="pill dark" href={url}>{label}<span aria-hidden="true">↗</span></a><small>Opens the church’s form.</small></div>
+<form class="church-form" id={prefix} action={'/forms/' + name} method="post" aria-label={label}>
+  {preview && <p class="form-note">Demo form. Use sample details to try it. Messages are not delivered from this preview.</p>}
+  {fields.map(f => {
+    const id = prefix + '-' + f.id;
+    const attrs = {id, name:f.id, required:f.required, 'aria-describedby': f.help ? id+'-help' : undefined};
+    const caption = f.label + (f.required ? ' (required)' : '');
+    return f.type === 'section' ? <div class="form-section"><strong>{f.label}</strong>{f.help && <p>{f.help}</p>}</div>
+      : f.type === 'checkbox' ? <fieldset aria-describedby={attrs['aria-describedby']}>
+        <legend class={!f.label || (f.options?.length === 1 && f.options[0] === f.label) ? 'sr-only' : undefined}>{f.label || 'Consent and preferences'}{f.required && ' (required)'}</legend>
+        {f.options?.map(option => <label class="form-choice"><input type="checkbox" name={f.id} value={option} required={f.required && f.options?.length === 1} /><span>{option}{f.required && ' (required)'}</span></label>)}
+        {f.help && <small id={id+'-help'}>{f.help}</small>}
+      </fieldset> : <div class="form-field"><label for={id}>{caption}</label>
+        {f.help && <small id={id+'-help'}>{f.help}</small>}
+        {f.type === 'textarea' ? <textarea {...attrs} rows={4} maxlength={6000} placeholder={f.placeholder}></textarea>
+          : f.type === 'select' ? <select {...attrs}><option value="">{f.placeholder || 'Select an option'}</option>{f.options?.map(option => <option value={option}>{option}</option>)}</select>
+          : <input {...attrs} type={f.type} maxlength={f.type === 'email' ? 254 : 500} placeholder={f.placeholder} autocomplete={f.type === 'email' ? 'email' : f.type === 'tel' ? 'tel' : f.id === 'first-name' ? 'given-name' : f.id === 'last-name' ? 'family-name' : f.id === 'name' ? 'name' : undefined} />}
+      </div>;
+  })}
+  <div hidden><label>Leave this field empty<input name="_website" tabindex="-1" autocomplete="off" /></label></div>
+  <button class="pill dark" type="submit">{label} <span aria-hidden="true">→</span></button>
+  <p class="form-status" role="status" aria-live="polite" tabindex="-1"></p>
+</form>
+<script>
+  document.querySelectorAll<HTMLFormElement>('.church-form').forEach(form => {
+    const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const status = form.querySelector<HTMLElement>('.form-status')!;
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        const body = new URLSearchParams();
+        for (const [key,value] of new FormData(form)) if (typeof value === 'string') body.append(key,value);
+        const response = await fetch(form.action, { method:'POST', headers:{Accept:'application/json'}, body });
+        const result = await response.json();
+        status.textContent = result.message;
+        if (response.ok) form.reset();
+      } catch {
+        status.textContent = 'We could not confirm delivery. Your details are still here. Please check your connection before trying again.';
+      } finally {
+        button.disabled = false;
+        status.focus();
+      }
+    });
+  });
+</script>

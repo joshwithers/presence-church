@@ -1,3 +1,4 @@
+import forms from '../src/data/forms.json' with { type: 'json' };
 import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -63,7 +64,9 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
     }
     if (n.name === 'img') assert('alt' in n.attr && n.attr.width && n.attr.height, 'Image needs alt text and dimensions on ' + route);
     for (const attr of ['href','src','poster','action']) {
-      if (n.attr[attr]) targets.push([route, n.attr[attr]]);
+      if (attr === 'action' && n.attr.action?.startsWith('/forms/')) {
+        assert(n.name === 'form' && n.attr.method === 'post' && Object.hasOwn(forms,n.attr.action.slice(7)), 'Invalid native form on ' + route);
+      } else if (n.attr[attr]) targets.push([route, n.attr[attr]]);
     }
     if (n.attr.srcset) for (const candidate of n.attr.srcset.split(',')) targets.push([route, candidate.trim().split(/\s+/)[0]]);
   }
