@@ -4,10 +4,8 @@ interface Field { id:string; label:string; type:'text'|'email'|'tel'|'date'|'num
 const { name } = Astro.props as { name: keyof typeof definitions };
 const { label, fields } = definitions[name] as { label:string; fields:Field[] };
 const prefix = 'form-' + name;
-const preview = import.meta.env.PUBLIC_DEPLOYMENT !== 'production';
 ---
 <form class="church-form" id={prefix} action={'/forms/' + name} method="post" aria-label={label}>
-  {preview && <p class="form-note">Demo form. Use sample details to try it. Messages are not delivered from this preview.</p>}
   {fields.map(f => {
     const id = prefix + '-' + f.id;
     const attrs = {id, name:f.id, required:f.required, 'aria-describedby': f.help ? id+'-help' : undefined};

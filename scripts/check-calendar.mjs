@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { parse } from 'parse5';
 import { unstable_dev } from 'wrangler';
 
 const worker = await unstable_dev('scripts/fixtures/calendar-worker.mjs', {
@@ -14,7 +15,46 @@ async function getAt(path, now, options = {}) {
   return response.text();
 }
 
+function attributes(html, tag) {
+  const matches = [];
+  function visit(node) {
+    if (node.tagName === tag) matches.push(Object.fromEntries(node.attrs.map(a => [a.name,a.value])));
+    for (const child of node.childNodes ?? []) visit(child);
+  }
+  visit(parse(html));
+  return matches;
+}
+function cardLinks(html) {
+  return attributes(html,'a').filter(a => a.class?.split(' ').includes('event-card')).map(a => a.href);
+}
+async function checkEventFilters() {
+  const now = '2026-12-12T03:00:00Z';
+  const all = cardLinks(await getAt('/events',now));
+  const fromCampuses = [];
+  for (const campus of ['goldcoast','toowoomba','philippines']) {
+    const local = await worker.fetch('/' + campus + '/events',{headers:{'X-Test-Now':now}});
+    assert.equal(local.status,200);
+    const links = cardLinks(await local.text());
+    assert.deepEqual(cardLinks(await getAt('/events?campus='+campus,now)),links);
+    fromCampuses.push(...links);
+  }
+  assert.deepEqual(all.sort(),fromCampuses.sort());
+  const path = '/events?q=CHRISTMAS+lunch&type=Community+gathering&campus=goldcoast';
+  const filtered = await getAt(path,now);
+  assert.deepEqual(cardLinks(filtered),['/goldcoast/events/christmas-day-lunch']);
+  assert.deepEqual(attributes(filtered,'option').filter(a => 'selected' in a).map(a=>a.value),['Community gathering','goldcoast']);
+  assert.equal(attributes(filtered,'input').find(a=>a.name==='q').value,'CHRISTMAS lunch');
+  assert.deepEqual(cardLinks(await getAt(path.replace('goldcoast','philippines'),now)),[]);
+  assert.deepEqual(cardLinks(await getAt(path,'2026-12-25T14:00:00Z')),[]);
+  const name = 'Choir "A & B"';
+  const empty = await getAt('/events?q='+encodeURIComponent(name),now);
+  assert.equal(attributes(empty,'input').find(a=>a.name==='q').value,name);
+  assert(attributes(empty,'span').some(a => 'data-filter-empty' in a && !('hidden' in a)));
+  console.log('Verified the combined directory, campus parity, name and type filters, shared URLs, empty results and expiry.');
+}
+
 try {
+  await checkEventFilters();
   const before = '2027-01-17T13:59:59.999Z';
   const after = '2027-01-17T14:00:00.000Z';
   const detail = '/goldcoast/events/dan-bates';

@@ -61,7 +61,8 @@ test('required acknowledgements, optional sharing, choices and escaping are pres
 test('preview, closed registration, bad origin, rate limits and delivery failures',async()=>{
   const {env,sent}=mailbox(), id='toowoomba', body=valid(id);
   const preview=await submit(id,body,{...env,FORM_MODE:'preview'});
-  assert.match((await preview.json()).message,/not sent/);
+  assert.equal((await preview.json()).message,'Thank you.');
+  assert.equal(sent.length,0);
   assert.equal((await submit('volmovie',valid('volmovie'),env,{now:new Date('2027-01-01')})).status,410);
   assert.equal((await submit(id,body,env,{headers:{Origin:'https://other.example'}})).status,403);
   assert.equal((await submit(id,body,{...env,FORM_RECIPIENTS:'{}'})).status,503);

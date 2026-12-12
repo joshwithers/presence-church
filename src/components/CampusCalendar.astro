@@ -1,5 +1,6 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { render } from 'astro:content';
+import { calendarEvents } from '@/lib/events';
 import EventWindow from './EventWindow.astro';
 import EventPoster from './EventPoster.astro';
 import Photo from './Photo.astro';
@@ -8,8 +9,7 @@ import Gallery from './Gallery.astro';
 import YouTube from './YouTube.astro';
 import { pathOf } from '@/lib/entries';
 const { campus } = Astro.props as { campus: string };
-const events = (await getCollection('events', e => e.data.campus.id === campus))
-  .sort((a,b) => a.data.startsOn.localeCompare(b.data.startsOn) || a.data.title.localeCompare(b.data.title));
+const events = await calendarEvents(campus);
 const dates = new Intl.DateTimeFormat('en-AU', { day:'numeric', month:'long', timeZone:'UTC' });
 ---
 <div class="campus-calendar">{await Promise.all(events.map(async event => {

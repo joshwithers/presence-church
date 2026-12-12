@@ -2,12 +2,37 @@
 import { getCollection } from 'astro:content';
 import EventCard from './lexington/gerstner/sections/events/EventCard.astro';
 import EventWindow from './EventWindow.astro';
-const { campus } = Astro.props as { campus?: string };
-const events = (await getCollection('events', e => !campus || e.data.campus.id === campus))
-  .sort((a, b) => a.data.startsOn.localeCompare(b.data.startsOn) || a.data.title.localeCompare(b.data.title));
+import { calendarEvents } from '@/lib/events';
+import { byOrder } from '@/lib/site';
+const { campus, filterable = false } = Astro.props as { campus?: string; filterable?: boolean };
+const events = await calendarEvents(campus);
+const locations = filterable ? (await getCollection('locations')).sort(byOrder) : [];
+const categories = [...new Set(events.map(e => e.data.category))].sort();
 ---
+{filterable && <form action="/events" method="get" class="event-filters" data-static-event-filters aria-label="Filter church events">
+  <label>Event name<input type="search" name="q" maxlength="120" /></label>
+  <label>Event type<select name="type">
+    <option value="">All event types</option>
+    {categories.map(category => <option value={category} data-choice="type">{category}</option>)}
+  </select></label>
+  <label>Location<select name="campus">
+    <option value="">All locations</option>
+    {locations.map(location => <option value={location.id} data-choice="campus">{location.data.name}</option>)}
+  </select></label>
+  <div class="filter-actions"><button class="pill dark" type="submit">Filter events</button><a href="/events">Clear filters</a></div>
+</form>}
 <h2 class="sr-only">Event listings</h2>
 <div class="event-directory">
-  {events.map(event => <EventWindow {event}><EventCard {event} /></EventWindow>)}
-  <p class="empty-events">There are no upcoming events listed. <a href="/#locations">Contact your campus</a> for service information.</p>
+  {events.map(event => <EventWindow {event} filterItem={filterable}><EventCard {event} /></EventWindow>)}
+  <p class="empty-events"><span data-default-empty={filterable || undefined}>There are no upcoming events listed. <a href="/#locations">Contact your campus</a> for service information.</span>{filterable && <span data-filter-empty hidden>No events match these filters. <a href="/events">See all upcoming events</a>.</span>}</p>
 </div>
+
+<script>
+  import { applyEventFilters } from '@/lib/event-filters.mjs';
+  // Only a static preview needs to apply the URL to the DOM.
+  if (location.search && document.querySelector('form[data-static-event-filters]')) {
+    applyEventFilters(new URLSearchParams(location.search),
+      (selector: string, apply: (element: Element) => void) => document.querySelectorAll(selector).forEach(apply),
+      (input: HTMLInputElement, value: string) => { input.value = value; });
+  }
+</script>

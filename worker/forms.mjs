@@ -68,7 +68,7 @@ export async function handleForm(request, env, now) {
   if (!match || !Object.hasOwn(definitions,match[1])) return result(request,404,'This form could not be found.','/');
   const id = match[1], form = definitions[id], route = routes[id];
   const preview = env.FORM_MODE === 'preview';
-  const confirmation = preview ? 'Your sample passed validation. This demo has not sent an email.' : form.confirmation ?? 'Thank you. Your submission has been sent to the church team.';
+  const confirmation = preview ? 'Thank you.' : form.confirmation ?? 'Thank you. Your submission has been sent to the church team.';
   if (match[2] && request.method === 'GET') return result(request,200,confirmation,route.path);
   if (match[2] || request.method !== 'POST') return new Response(null,{status:405,headers:{Allow:match[2]?'GET':'POST'}});
   const respond = (code,msg) => result(request,code,msg,route.path);

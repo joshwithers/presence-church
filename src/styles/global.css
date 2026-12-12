@@ -163,9 +163,15 @@ summary::-webkit-details-marker { display:none; }
 .church-form {max-width:39rem;}
 .church-form .form-field,.church-form fieldset,.church-form .form-section {margin-top:1.35rem;}
 .church-form label,.church-form legend,.church-form small {display:block;}
-.church-form small,.church-form .form-note {font-size:.9rem;}
+.church-form small {font-size:.9rem;}
 .church-form .form-choice {display:flex;gap:.65rem;align-items:baseline;margin-top:.45rem;}
 .prose .church-form input[type=checkbox] {width:1rem;height:1rem;min-height:0;padding:0;flex-shrink:0;}
 .church-form select,.church-form textarea {display:block;width:100%;max-width:100%;padding:.6rem 0;border-bottom:1px solid currentColor;background:var(--color-background);color:inherit;}
 .church-form select {appearance:auto;}
 .church-form button:disabled {opacity:.65;}
+
+.prose .event-filters {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:1rem;margin-top:0;}
+.prose .event-filters label {display:flex;flex-direction:column;justify-content:space-between;gap:.35rem;margin:0;font-size:.9rem;}
+.event-filters select {width:100%;min-height:2.75rem;padding:.5rem .1rem;background:var(--color-background);border-bottom:1px solid currentColor;appearance:auto;}
+.filter-actions {grid-column:1/-1;display:flex;align-items:center;gap:1rem;}
+.event-filters ~ .event-directory {margin-top:3rem;}
