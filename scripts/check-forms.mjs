@@ -29,8 +29,8 @@ function mailbox() {
   };
   return {sent,env};
 }
-test('every migrated form sends one validated message to its configured team', async () => {
-  assert.equal(Object.keys(forms).length,35);
+test('every church form sends one validated message to its configured team', async () => {
+  assert.equal(Object.keys(forms).filter(id => !id.startsWith('connect-')).length,35);
   for (const [id,form] of Object.entries(forms)) {
     const {sent,env} = mailbox(), body = valid(id);
     body.set('to','unauthorised@example.org');
@@ -42,6 +42,19 @@ test('every migrated form sends one validated message to its configured team', a
     assert(sent[0].text && sent[0].html);
     assert.equal(response.headers.get('Cache-Control'),'no-store');
     assert(routes[id].path);
+  }
+});
+test('new visitors reach their own campus with just a name and email', async () => {
+  for (const [campus, inbox] of Object.entries({goldcoast:'pastoral', toowoomba:'toowoomba', philippines:'philippines'})) {
+    const id = 'connect-' + campus;
+    const { env, sent } = mailbox();
+    const body = new URLSearchParams({name:'Sample Visitor', email:'visitor@example.org'});
+    assert.equal((await submit(id, body, env)).status, 200);
+    assert.equal(sent[0].to, inboxes[inbox]);
+    assert.equal(routes[id].path, '/' + campus + '/links');
+    body.delete('email');
+    assert.equal((await submit(id, body, env)).status, 422);
+    assert.equal(sent.length, 1);
   }
 });
 test('required acknowledgements, optional sharing, choices and escaping are preserved', async () => {

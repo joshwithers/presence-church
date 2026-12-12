@@ -8,3 +8,11 @@ export function ended(on, zone, now = new Date()) {
   }
   return formats.get(zone).format(now) > on;
 }
+
+// Both static previews and the Worker use these markers for dated campus content.
+export function activeThrough(until, zone) {
+  return {
+    'data-event-until': until, 'data-event-zone': zone, 'data-event-state': 'active',
+    hidden: ended(until, zone),
+  };
+}

@@ -1,0 +1,77 @@
+---
+import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
+import Wrapper from '../../fundations/containers/Wrapper.astro';
+import Text from '../../fundations/elements/Text.astro';
+import Plus from '../../fundations/icons/Plus.astro';
+import ChurchForm from '@/components/ChurchForm.astro';
+import PayPal from '@/components/PayPal.astro';
+import { calendarEvents } from '@/lib/events';
+import { activeThrough } from '@/lib/calendar.mjs';
+import { pathOf } from '@/lib/entries';
+
+interface Props { campus: CollectionEntry<'locations'>; entry: CollectionEntry<'links'>; }
+const { campus, entry } = Astro.props;
+const { timeZone } = campus.data;
+const [news, events, giving] = await Promise.all([
+  getCollection('news', item => item.data.campus.id === campus.id),
+  calendarEvents(campus.id),
+  entry.data.givingPage && getEntry(entry.data.givingPage),
+]);
+news.sort((a, b) => a.data.expiresOn.localeCompare(b.data.expiresOn) || a.data.title.localeCompare(b.data.title));
+const stories = await Promise.all(news.map(async item => ({ item, ...await render(item) })));
+const givingContent = giving && await render(giving);
+const date = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const lastExpiry = (items: typeof news | typeof events) => items.map(item => item.data.expiresOn).sort().at(-1);
+const rows = [
+  { id: 'connect', label: 'Connect' },
+  { id: 'giving', label: 'Giving' },
+  ...(news.length ? [{ id: 'news', label: 'Campus news', until: lastExpiry(news) }] : []),
+  ...(events.length ? [{ id: 'events', label: 'Upcoming events', until: lastExpiry(events) }] : []),
+];
+---
+<section aria-labelledby="campus-title">
+  <Wrapper variant="standard" class="flex flex-col gap-12 py-8 md:gap-24 lg:min-h-page">
+    <div class="grid grid-cols-12 gap-x-4 gap-y-8">
+      <Text variant="textXS" class="col-span-12 font-medium uppercase md:col-span-3">(Campus links)</Text>
+      <Text tag="h1" id="campus-title" variant="display2XL" data-headline
+        class="col-span-12 font-bold tracking-tighter uppercase leading-none trim-caps md:col-span-9">{campus.data.name}</Text>
+    </div>
+    <div class="link-rows flex flex-col gap-6 md:gap-8">
+      {rows.map(row => <details id={row.id} class="group" {...('until' in row && row.until ? activeThrough(row.until, timeZone) : {})}>
+        <summary class="grid min-h-11 cursor-pointer list-none grid-cols-12 items-center gap-x-4">
+          <Text tag="span" variant="textXS" class="row-number col-span-2 font-medium md:col-span-3" aria-hidden="true" />
+          <Text tag="span" variant="displayMD" class="col-span-9 font-bold tracking-tighter uppercase leading-none md:col-span-8">{row.label}</Text>
+          <span class="col-span-1 flex justify-end" aria-hidden="true">
+            <Plus size="lg" class="shrink-0 transition-transform duration-500 group-open:rotate-45" />
+          </span>
+        </summary>
+        <div class="grid grid-cols-12 gap-x-4 pt-6">
+          <div class="prose col-span-12 max-w-2xl md:col-span-8 md:col-start-4">
+            {row.id === 'connect' && <>
+              <p>New here? Introduce yourself and the {campus.data.name} team can get in touch.</p>
+              <ChurchForm name={'connect-' + campus.id} />
+            </>}
+            {row.id === 'giving' && (givingContent ? <givingContent.Content components={{ PayPal }} /> :
+              <p><a href={campus.data.contactPath}>Ask the {campus.data.name} team about giving.</a></p>)}
+            {row.id === 'news' && stories.map(({ item, Content }) => <article {...activeThrough(item.data.expiresOn, timeZone)}>
+              <Text tag="h2" variant="textLG" class="font-medium">{item.data.title}</Text>
+              <Content />
+            </article>)}
+            {row.id === 'events' && events.map(event => <div {...activeThrough(event.data.expiresOn, timeZone)}>
+              <a class="inline-flex min-h-11 items-center" href={pathOf(event)}>{event.data.title}</a>
+              {' · '}<time datetime={event.data.startsOn}>{date.format(new Date(event.data.startsOn + 'T12:00:00Z'))}</time>
+            </div>)}
+          </div>
+        </div>
+      </details>)}
+    </div>
+    <div class="grid grid-cols-12 gap-x-4"><div class="campus-short-links prose col-span-12 md:col-span-9 md:col-start-4"><slot /></div></div>
+  </Wrapper>
+</section>
+
+<style>
+  .link-rows { counter-reset: link; }
+  details:not([hidden]) { counter-increment: link; }
+  .row-number::before { content: "(" counter(link, decimal-leading-zero) ")"; }
+  .campus-short-links :global(a) { display: inline-flex; align-items: center; min-height: 2.75rem; }
+</style>

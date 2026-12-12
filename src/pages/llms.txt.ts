@@ -5,7 +5,7 @@ export async function GET() {
   const entries = (await allEntries()).sort((a, b) => pathOf(a).localeCompare(pathOf(b)));
   const sections = [
     ['Campuses', 'locations'], ['Church and campus pages', 'pages'], ['Events', 'events'],
-    ['Ministries', 'ministries'], ['Courses', 'courses'],
+    ['Ministries', 'ministries'], ['Courses', 'courses'], ['Campus links', 'links'],
   ];
   const lines = [
     '# Presence Church',

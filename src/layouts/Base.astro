@@ -4,8 +4,8 @@ import Fonts from '@/components/lexington/gerstner/fundations/head/Fonts.astro';
 import Nav from '@/components/Nav.astro';
 import Brand from '@/components/Brand.astro';
 import { siteOrigin, social, type Campus } from '@/lib/site';
-interface Props { localCampus?: Campus; ancestors?: {label:string;href:string}[]; title: string; description: string; path?: string; graph?: { '@type': string; '@id': string; }[]; }
-const {title, description, path = Astro.url.pathname, graph = [], ancestors = [], localCampus} = Astro.props;
+interface Props { compact?: boolean; localCampus?: Campus; ancestors?: {label:string;href:string}[]; title: string; description: string; path?: string; graph?: { '@type': string; '@id': string; }[]; }
+const {title, description, path = Astro.url.pathname, graph = [], ancestors = [], localCampus, compact = false} = Astro.props;
 const footerSocial = localCampus?.data.profiles.length
   ? localCampus.data.profiles.map(p => [p.name,p.url]) : social;
 const canonical = new URL(path, siteOrigin).href;
@@ -37,11 +37,12 @@ const json = {'@context':'https://schema.org','@graph': [
   <meta name="theme-color" content="#ffffff" /><link rel="icon" type="image/svg+xml" href="/favicon.svg" /><Fonts />
   <script type="application/ld+json" set:html={JSON.stringify(json).replaceAll('<', '\\u003c')} />
 </head><body>
-  <a class="skip" href="#main">Skip to content</a><Nav />
+  <a class="skip" href="#main">Skip to content</a>
+  {compact && localCampus ? <header class="shell nav-bar"><Brand /><a class="pill dark" href={'/' + localCampus.id}>Visit campus <span aria-hidden="true">↗</span></a></header> : <Nav />}
   <main id="main" tabindex="-1"><slot /></main>
-  <footer class="footer"><div class="shell">
+  {compact ? <footer class="shell py-6"><a class="inline-flex min-h-11 items-center text-sm underline" href="/privacy-policy">Privacy policy</a></footer> : <footer class="footer"><div class="shell">
     <div class="footer-top"><Brand /><nav aria-label="Footer"><a href="/#locations">Our locations</a><a href={localCampus?.data.contactPath ?? '/goldcoast/visit'}>Contact</a><a href="/enewsletter">Email news</a><a href="/prayer-requestpraise-report">Prayer requests</a></nav>
     <div class="footer-social">{footerSocial.map(([name,url]) => <a href={url}>{name} ↗</a>)}</div></div>
     <div class="footer-bottom"><span>Presence Church</span><span>Gold Coast · Toowoomba · Philippines</span><a href="/privacy-policy">Privacy policy</a></div>
-  </div></footer>
+  </div></footer>}
 </body></html>

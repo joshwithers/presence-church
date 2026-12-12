@@ -1,4 +1,31 @@
 {
+  "connect-goldcoast": {
+    "label": "Connect with the Gold Coast team",
+    "inbox": "pastoral",
+    "fields": [
+      { "id": "name", "type": "text", "label": "Your name", "required": true },
+      { "id": "email", "type": "email", "label": "Email address", "required": true },
+      { "id": "message", "type": "textarea", "label": "What would you like to know? (optional)" }
+    ]
+  },
+  "connect-toowoomba": {
+    "label": "Connect with the Toowoomba team",
+    "inbox": "toowoomba",
+    "fields": [
+      { "id": "name", "type": "text", "label": "Your name", "required": true },
+      { "id": "email", "type": "email", "label": "Email address", "required": true },
+      { "id": "message", "type": "textarea", "label": "What would you like to know? (optional)" }
+    ]
+  },
+  "connect-philippines": {
+    "label": "Connect with the Philippines team",
+    "inbox": "philippines",
+    "fields": [
+      { "id": "name", "type": "text", "label": "Your name", "required": true },
+      { "id": "email", "type": "email", "label": "Email address", "required": true },
+      { "id": "message", "type": "textarea", "label": "What would you like to know? (optional)" }
+    ]
+  },
   "alphacourse": {
     "label": "Register for Alpha",
     "inbox": "office",

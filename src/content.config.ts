@@ -19,6 +19,18 @@ const events = defineCollection({
   }).refine(e => e.expiresOn >= e.startsOn, 'An event must remain visible through its start date.')
     .refine(e => !!e.poster === !!e.posterAlt, 'Provide both a poster and its accessible description.'),
 });
+const links = defineCollection({
+  loader: load('links'),
+  schema: z.object({
+    title: z.string(), description: z.string(), campus: reference('locations'),
+    givingPage: reference('pages').optional(),
+  }).refine(entry => !entry.givingPage || entry.givingPage.id === entry.campus.id + '/giving',
+    'Use the giving page for this campus.'),
+});
+const news = defineCollection({
+  loader: load('news'),
+  schema: z.object({ title: z.string().min(1), campus: reference('locations'), expiresOn: z.iso.date() }),
+});
 const locations = defineCollection({
   loader: load('locations'),
   schema: z.object({
@@ -35,4 +47,4 @@ const locations = defineCollection({
     photo: z.string(), photoAlt: z.string(),
   }),
 });
-export const collections = { pages, locations, events, ministries, courses };
+export const collections = { pages, locations, events, ministries, courses, links, news };

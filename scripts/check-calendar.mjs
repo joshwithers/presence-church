@@ -137,9 +137,50 @@ async function checkMarkdown() {
   console.log('Verified Markdown discovery, negotiation, UTF-8 bytes, canonical redirects, calendar filters and live expiry.');
 }
 
+async function checkCampusLinks() {
+  // Choose dates from the entries so publishing or retiring a notice keeps the check valid.
+  const offsets = {goldcoast:'+10:00', toowoomba:'+10:00', philippines:'+08:00'};
+  for (const [campus, offset] of Object.entries(offsets)) {
+    const path = '/' + campus + '/links';
+    const response = await worker.fetch(path, { headers: { 'X-Test-Now': '2000-01-01T00:00:00Z' } });
+    assert.equal(response.status, 200, path);
+    const page = parse(await response.text());
+    const panels = elements(page, 'details');
+    assert.deepEqual(panels.slice(0, 2).map(panel => attribute(panel, 'id')), ['connect', 'giving']);
+    assert.equal(attribute(elements(panels[0], 'form')[0], 'action'), '/forms/connect-' + campus);
+    assert.equal(attribute(panels[1], 'open'), undefined);
+    for (const panel of panels.filter(node => attribute(node, 'data-event-until'))) {
+      const label = textOf(elements(panel, 'summary')[0]).trim();
+      const lastSecond = Date.parse(attribute(panel, 'data-event-until') + 'T23:59:59' + offset);
+      const before = new Date(lastSecond).toISOString();
+      const after = new Date(lastSecond + 1000).toISOString();
+      for (const url of [path, path + '.md']) {
+        assert((await getAt(url, before)).includes(label), url);
+        assert(!(await getAt(url, after, {headers:{'If-None-Match':'*'}})).includes(label), url);
+      }
+      for (const story of elements(panel, 'article')) {
+        const title = textOf(elements(story, 'h2')[0]).trim();
+        const lastDay = attribute(story, 'data-event-until') + 'T23:59:59' + offset;
+        const nextDay = new Date(Date.parse(lastDay) + 1000).toISOString();
+        assert((await getAt(path + '.md', lastDay)).includes('## ' + title + '\n'));
+        assert(!(await getAt(path + '.md', nextDay)).includes('## ' + title + '\n'));
+      }
+    }
+    if (campus === 'philippines') {
+      assert.equal(attribute(elements(panels[1], 'a')[0], 'href'), '/philippines#contact-the-campus');
+    } else {
+      const giving = parse(await (await worker.fetch('/' + campus + '/giving')).text());
+      assert.equal(textOf(panels[1]).replace('Giving','').replace(/\s+/g,' ').trim(),
+        textOf(elements(giving, 'article')[0]).replace(/\s+/g,' ').trim());
+    }
+  }
+  console.log('Verified campus Connect and Giving panels, campus-specific news and events, and automatic expiry in HTML and Markdown.');
+}
+
 try {
   await checkLocationLinks();
   await checkMarkdown();
+  await checkCampusLinks();
   const before = '2027-01-17T13:59:59.999Z';
   const after = '2027-01-17T14:00:00.000Z';
   const detail = '/goldcoast/events/dan-bates';

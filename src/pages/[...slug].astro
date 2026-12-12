@@ -3,6 +3,7 @@ import { render } from 'astro:content';
 import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
 import Header from '@/components/lexington/gerstner/sections/visit/Header.astro';
+import Questions from '@/components/lexington/gerstner/sections/admissions/Questions.astro';
 import { churchSchema, directions, sections } from '@/lib/site';
 import { allEntries, nameOf, pathOf } from '@/lib/entries';
 import { photo } from '@/lib/photos';
@@ -53,7 +54,7 @@ const { entry, path, ancestors, children, localCampus } = Astro.props;
 const campus = entry.collection === 'locations' ? entry : undefined;
 const event = entry.collection === 'events' ? entry : undefined;
 const title = nameOf(entry);
-const section = entry.collection === 'locations' ? 'Locations' : entry.collection === 'events' ? 'Events' : entry.data.group;
+const section = entry.collection === 'locations' ? 'Locations' : entry.collection === 'events' ? 'Events' : entry.collection === 'links' ? 'Campus links' : entry.data.group;
 const { Content, headings } = await render(entry);
 const components = { ChurchForm, Photo, Newsletter, Gallery, Disc, YouTube, PayPal, Instagram, EventLink, EventList, CampusCalendar, CollectionList, CampusContact };
 const outline = event ? [] : headings.filter(h => h.depth === 2).slice(0,7);
@@ -63,7 +64,10 @@ const related = ancestors.length ? [...ancestors].reverse().map(({label,href}) =
 const eventDate = event && new Intl.DateTimeFormat('en-AU', { dateStyle:'full', timeZone:'UTC' })
   .format(new Date(event.data.startsOn + 'T12:00:00Z'));
 ---
-<Base {path} {localCampus} title={campus ? title + ' campus' : title} description={entry.data.description} graph={campus ? [churchSchema(campus)] : []} {ancestors}>
+<Base {path} {localCampus} title={campus ? title + ' campus' : title} description={entry.data.description} graph={campus ? [churchSchema(campus)] : []} {ancestors} compact={entry.collection === 'links'}>
+  {entry.collection === 'links' && localCampus ? <Questions campus={localCampus} {entry}>
+    <Content {components} />
+  </Questions> : <>
   <Header {title} {section} {ancestors} location={!!campus}>{event && <EventCampus event={event} />}</Header>
   {campus && <section class="shell campus-visit" aria-label="Plan your visit">
     <div class="visit-facts"><p class="meta">{campus.data.region}</p><h2>Sunday service{campus.id === 'goldcoast' ? 's' : ''}</h2>
@@ -86,4 +90,5 @@ const eventDate = event && new Intl.DateTimeFormat('en-AU', { dateStyle:'full', 
       <nav class="campus-directory" aria-label={campus.data.name + ' pages'}>{children.map(({label,href}) => <a {href}>{label}</a>)}</nav>
     </section>}</article>
   </div>
+  </>}
 </Base>
