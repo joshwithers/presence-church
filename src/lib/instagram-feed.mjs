@@ -40,8 +40,9 @@ export async function fetchInstagram(account, token, fetcher = fetch) {
     return response.json();
   }
 
-  const profile = await read('me', 'user_id,username');
-  if (profile.username?.toLowerCase() !== account.username || typeof profile.user_id !== 'string' || !/^\d+$/.test(profile.user_id)) {
+  const identity = await read('me', 'user_id,username');
+  const profile = Array.isArray(identity.data) ? identity.data[0] : identity;
+  if (profile?.username?.toLowerCase() !== account.username || typeof profile.user_id !== 'string' || !/^\d+$/.test(profile.user_id)) {
     throw new Error('The Instagram token in ' + account.secret + ' must belong to @' + account.username + '.');
   }
   const response = await read(profile.user_id + '/media', mediaFields, 12);

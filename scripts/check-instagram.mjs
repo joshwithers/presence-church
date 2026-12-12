@@ -13,7 +13,7 @@ test('refreshes only the authorised campus and keeps separate photo, video and a
   const posts = await fetchInstagram(account,'example',async(url,opts) => {
     assert.equal(url.hostname,'graph.instagram.com');assert.equal(opts.headers.Authorization,'Bearer example');assert(!url.searchParams.has('access_token'));
     calls.push(url.pathname);
-    return Response.json(calls.length === 1 ? {username:account.username,user_id:'12345'} : {data:items});
+    return Response.json(calls.length === 1 ? {data:[{username:account.username,user_id:'12345'}]} : {data:items});
   });
   assert.deepEqual(calls,['/v27.0/me','/v27.0/12345/media']);
   assert.equal(posts.length,3);assert.equal(posts[1].embed,'https://www.instagram.com/reel/second/embed/');
