@@ -8,6 +8,7 @@ import PayPal from '@/components/PayPal.astro';
 import { calendarEvents } from '@/lib/events';
 import { activeThrough } from '@/lib/calendar.mjs';
 import { pathOf } from '@/lib/entries';
+import { prayerLinks } from '@/lib/site';
 
 interface Props { campus: CollectionEntry<'locations'>; entry: CollectionEntry<'links'>; }
 const { campus, entry } = Astro.props;
@@ -23,7 +24,7 @@ const givingContent = giving && await render(giving);
 const date = new Intl.DateTimeFormat('en-AU', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const lastExpiry = (items: typeof news | typeof events) => items.map(item => item.data.expiresOn).sort().at(-1);
 const rows = [
-  { id: 'connect', label: 'Connect' },
+  { id: 'connect', label: 'New here? Connect' },
   { id: 'giving', label: 'Giving' },
   ...(news.length ? [{ id: 'news', label: 'Campus news', until: lastExpiry(news) }] : []),
   ...(events.length ? [{ id: 'events', label: 'Upcoming events', until: lastExpiry(events) }] : []),
@@ -48,7 +49,7 @@ const rows = [
         <div class="grid grid-cols-12 gap-x-4 pt-6">
           <div class="prose col-span-12 max-w-2xl md:col-span-8 md:col-start-4">
             {row.id === 'connect' && <>
-              <p>New here? Introduce yourself and the {campus.data.name} team can get in touch.</p>
+              <p>Thanks for joining us at Presence Church {campus.data.name}. Tell us what you’d like to explore and we’ll email you the links. The church office at info@presence.org.au will receive a copy. Your question goes to the campus team.</p>
               <ChurchForm name={'connect-' + campus.id} />
             </>}
             {row.id === 'giving' && (givingContent ? <givingContent.Content components={{ PayPal }} /> :
@@ -65,7 +66,12 @@ const rows = [
         </div>
       </details>)}
     </div>
-    <div class="grid grid-cols-12 gap-x-4"><div class="campus-short-links prose col-span-12 md:col-span-9 md:col-start-4"><slot /></div></div>
+    <div class="grid grid-cols-12 gap-x-4"><div class="campus-short-links prose col-span-12 md:col-span-9 md:col-start-4">
+      <nav aria-label="Prayer and praise" class="flex flex-wrap gap-x-6">
+        {prayerLinks.map(([label, href]) => <a {href}>{label}</a>)}
+      </nav>
+      <slot />
+    </div></div>
   </Wrapper>
 </section>
 

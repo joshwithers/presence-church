@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { serve } from '../worker/index.mjs';
-import forms from '../src/data/forms.json' with { type:'json' };
+import forms from '../src/data/forms.mjs';
 import routes from '../.astro/form-routes.json' with { type:'json' };
 
 const base = 'https://site.example';
@@ -29,14 +29,13 @@ function mailbox() {
   };
   return {sent,env};
 }
-test('every church form sends one validated message to its configured team', async () => {
-  assert.equal(Object.keys(forms).filter(id => !id.startsWith('connect-')).length,35);
+test('every church form sends validated answers to its configured team', async () => {
   for (const [id,form] of Object.entries(forms)) {
     const {sent,env} = mailbox(), body = valid(id);
     body.set('to','unauthorised@example.org');
     const response = await submit(id,body,env);
     assert.equal(response.status,200,id);
-    assert.equal(sent.length,1,id);
+    assert.equal(sent.length,form.welcome ? 2 : 1,id);
     assert.equal(sent[0].to,inboxes[form.inbox],id);
     if (form.fields.some(f=>f.type==='email')) assert.equal(sent[0].replyTo,'visitor@example.org');
     assert(sent[0].text && sent[0].html);
@@ -44,7 +43,7 @@ test('every church form sends one validated message to its configured team', asy
     assert(routes[id].path);
   }
 });
-test('new visitors reach their own campus with just a name and email', async () => {
+test('new visitors receive campus-specific next steps, copied to the office, with private questions going only to the campus', async () => {
   for (const [campus, inbox] of Object.entries({goldcoast:'pastoral', toowoomba:'toowoomba', philippines:'philippines'})) {
     const id = 'connect-' + campus;
     const { env, sent } = mailbox();
@@ -52,9 +51,46 @@ test('new visitors reach their own campus with just a name and email', async () 
     assert.equal((await submit(id, body, env)).status, 200);
     assert.equal(sent[0].to, inboxes[inbox]);
     assert.equal(routes[id].path, '/' + campus + '/links');
+    const welcome = forms[id].welcome;
+    assert.equal(sent[1].to, 'visitor@example.org');
+    assert.deepEqual(sent[1].cc, ['info@presence.org.au']);
+    assert.equal(sent[1].replyTo, 'info@presence.org.au');
+    for (const step of welcome.steps) assert(sent[1].text.includes(routes[id].origin + step.path));
+    body.set('interests', welcome.steps[1].label);
+    body.set('message', 'A private question about attending');
+    body.set('cc', 'wrong@example.org');
+    assert.equal((await submit(id, body, env)).status, 200);
+    assert(sent[2].text.includes(body.get('message')));
+    assert(!sent[3].text.includes(body.get('message')) && !sent[3].html.includes(body.get('message')));
+    assert.deepEqual(sent[3].cc, ['info@presence.org.au']);
+    assert(sent[3].text.includes(welcome.steps[1].path));
+    assert(!sent[3].text.includes(welcome.steps[0].label));
     body.delete('email');
     assert.equal((await submit(id, body, env)).status, 422);
-    assert.equal(sent.length, 1);
+    assert.equal(sent.length, 4);
+  }
+});
+test('welcome delivery reports a partial failure accurately and demo forms send nothing', async () => {
+  const { env, sent } = mailbox(), id = 'connect-goldcoast', body = valid(id);
+  assert.equal((await submit(id, body, { ...env, FORM_MODE:'preview' })).status, 200);
+  assert.equal(sent.length, 0);
+  env.EMAIL.send = async message => { sent.push(message); return sent.length === 1 ? {messageId:'accepted'} : {}; };
+  const reply = await submit(id, body, env);
+  assert.match((await reply.json()).message, /received your details.*couldn’t send/);
+});
+test('global prayer and praise forms require a valid location and keep prayer-network consent optional', async () => {
+  for (const id of ['prayer-requests','praise-reports','prayer-requestpraise-report','prayerapp']) {
+    const body = valid(id), {env, sent} = mailbox();
+    body.delete('location');
+    assert.equal((await submit(id,body,env)).status,422);
+    body.set('location','Unknown place');
+    assert.equal((await submit(id,body,env)).status,422);
+    body.delete('share-with-prayer-network');
+    body.set('location','Philippines');
+    assert.equal((await submit(id,body,env)).status,200);
+    assert.equal(sent[0].to, inboxes.pastoral);
+    assert.match(sent[0].text,/Which location do you attend\?\nPhilippines/);
+    assert.equal(sent[0].cc, undefined);
   }
 });
 test('required acknowledgements, optional sharing, choices and escaping are preserved', async () => {

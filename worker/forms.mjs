@@ -1,8 +1,9 @@
-import definitions from '../src/data/forms.json' with { type: 'json' };
+import definitions from '../src/data/forms.mjs';
 import routes from '../.astro/form-routes.json' with { type: 'json' };
 import { ended } from '../src/lib/calendar.mjs';
 
 const maxBytes = 64 * 1024;
+const welcomeOffice = 'info@presence.org.au';
 const emailAddress = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:"]+$/;
 const isEmail = value => typeof value === 'string' && value.length <= 254 && emailAddress.test(value);
 const escape = value => value.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -62,6 +63,18 @@ function result(request, status, message, path) {
   return new Response('<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + title + ' | Presence Church</title><style>body{max-width:38rem;margin:10vh auto;padding:1.25rem;font:1.15rem/1.55 system-ui}a{color:inherit}</style></head><body><main><p>Presence Church</p><h1>' + title + '</h1><p>' + escape(message) + '</p>' + back + '<p><a href="' + escape(path) + '">Return to the church page</a></p></main></body></html>',{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
 }
 
+function welcomeMessage(welcome, interests, origin) {
+  const steps = welcome.steps.filter(step => !interests.length || interests.includes(step.label));
+  const links = steps.map(step => ({ label: step.label, url: new URL(step.path, origin).href }));
+  const intro = 'Thanks for visiting Presence Church ' + welcome.campus + '. Here are some next steps you can take in your own time.';
+  const signoff = 'If you have a question, reply to this email to reach the church office.';
+  return {
+    subject: 'Your next steps at Presence Church ' + welcome.campus,
+    text: [intro, ...links.map(link => link.label + '\n' + link.url), signoff].join('\n\n'),
+    html: '<p>' + escape(intro) + '</p><ul>' + links.map(link => '<li><a href="' + escape(link.url) + '">' + escape(link.label) + '</a></li>').join('') + '</ul><p>' + signoff + '</p>',
+  };
+}
+
 export async function handleForm(request, env, now) {
   const url = new URL(request.url);
   const match = /^\/forms\/([a-z0-9-]+)(\/received)?$/.exec(url.pathname);
@@ -93,15 +106,30 @@ export async function handleForm(request, env, now) {
       const limit = await env.FORM_LIMIT.limit({key:request.headers.get('CF-Connecting-IP') || 'unknown'});
       if (!limit.success) return respond(429,'Too many submissions. Please wait a minute before trying again.');
       const text = answers.map(([label,value]) => label + '\n' + value).join('\n\n');
+      const from = {email:env.FORM_FROM,name:'Presence Church website'};
+      const label = form.welcome ? 'New visitor at Presence Church ' + form.welcome.campus : form.label;
       const sent = await env.EMAIL.send({
-        from:{email:env.FORM_FROM,name:'Presence Church website'}, to, ...(replyTo && {replyTo}),
-        subject:'Presence Church website — ' + form.label, text:form.label + '\nPage: ' + route.path + '\n\n' + text,
-        html:'<h1>' + escape(form.label) + '</h1><p>Page: ' + escape(route.path) + '</p><dl>' + answers.map(([label,value]) => '<dt>' + escape(label) + '</dt><dd>' + escape(value).replaceAll('\n','<br>') + '</dd>').join('') + '</dl>',
+        from, to, ...(replyTo && {replyTo}),
+        subject:'Presence Church website — ' + label, text:label + '\nPage: ' + route.path + '\n\n' + text,
+        html:'<h1>' + escape(label) + '</h1><p>Page: ' + escape(route.path) + '</p><dl>' + answers.map(([label,value]) => '<dt>' + escape(label) + '</dt><dd>' + escape(value).replaceAll('\n','<br>') + '</dd>').join('') + '</dl>',
       });
       if (!sent?.messageId) return respond(503,unavailable);
     } catch {
       console.error('Church form delivery failed', id);
       return respond(503,unavailable);
+    }
+    if (form.welcome) {
+      try {
+        const sent = await env.EMAIL.send({
+          from: { email: env.FORM_FROM, name: 'Presence Church' }, to: replyTo,
+          ...(replyTo.toLowerCase() !== welcomeOffice && { cc: [welcomeOffice] }), replyTo: welcomeOffice,
+          ...welcomeMessage(form.welcome, data.getAll('interests').map(value => value.trim()), route.origin),
+        });
+        if (!sent?.messageId) throw new Error('Email was not accepted');
+      } catch {
+        console.error('Church welcome email delivery failed', id);
+        return respond(200, 'The campus team has received your details. We couldn’t send your next-steps email. You can find your next step on the campus links page.');
+      }
     }
   }
   if (request.headers.get('Accept')?.includes('application/json')) return respond(200,confirmation);

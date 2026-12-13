@@ -1,6 +1,12 @@
 {
   "connect-goldcoast": {
-    "label": "Connect with the Gold Coast team",
+    "label": "Email me my next steps",
+    "welcome": { "campus": "Gold Coast", "steps": [
+      { "label": "Plan my next Sunday", "path": "/goldcoast/visit" },
+      { "label": "Explore faith with Alpha", "path": "/courses/alpha" },
+      { "label": "Join a connect group", "path": "/joinconnect" },
+      { "label": "Find out about baptism", "path": "/baptism" }
+    ] },
     "inbox": "pastoral",
     "fields": [
       { "id": "name", "type": "text", "label": "Your name", "required": true },
@@ -9,7 +15,12 @@
     ]
   },
   "connect-toowoomba": {
-    "label": "Connect with the Toowoomba team",
+    "label": "Email me my next steps",
+    "welcome": { "campus": "Toowoomba", "steps": [
+      { "label": "Plan my next Sunday", "path": "/toowoomba#join-us-on-james-street" },
+      { "label": "Explore the Christian faith", "path": "/jesus" },
+      { "label": "Meet the Toowoomba team", "path": "/toowoomba#contact-toowoomba" }
+    ] },
     "inbox": "toowoomba",
     "fields": [
       { "id": "name", "type": "text", "label": "Your name", "required": true },
@@ -18,7 +29,12 @@
     ]
   },
   "connect-philippines": {
-    "label": "Connect with the Philippines team",
+    "label": "Email me my next steps",
+    "welcome": { "campus": "Philippines", "steps": [
+      { "label": "Plan my next Sunday", "path": "/philippines#sunday-afternoon-in-tayabas" },
+      { "label": "Find a midweek gathering", "path": "/philippines#during-the-week" },
+      { "label": "Meet the Tayabas team", "path": "/philippines#contact-the-campus" }
+    ] },
     "inbox": "philippines",
     "fields": [
       { "id": "name", "type": "text", "label": "Your name", "required": true },

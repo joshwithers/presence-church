@@ -4,6 +4,7 @@ import paths from '../.astro/calendar-routes.json' with { type: 'json' };
 import { filterEventsByLocation } from '../src/lib/event-filters.mjs';
 import { handleForm } from './forms.mjs';
 import { ended } from '../src/lib/calendar.mjs';
+import { updateImageMetadata } from './social-image.mjs';
 
 const calendarPages = new Set(paths);
 
@@ -76,6 +77,9 @@ async function calendarHtml(request, env, now, path, url) {
       else element.removeAttribute('hidden');
     },
   });
+  const requested = path === '/events' ? url.searchParams.get('campus')?.trim().toLowerCase() : undefined;
+  const campus = markdownPages[path]?.campuses.includes(requested) ? requested : undefined;
+  updateImageMetadata(html, campus, now);
   if (path === '/events') {
     if (url.searchParams.has('campus')) {
       const query = new URLSearchParams({ campus: url.searchParams.get('campus') });

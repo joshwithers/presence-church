@@ -1,4 +1,4 @@
-import forms from '../src/data/forms.json' with { type: 'json' };
+import forms from '../src/data/forms.mjs';
 import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -24,6 +24,16 @@ function elements(node, output = []) {
   if (node.tagName) output.push({ name: node.tagName, attr: Object.fromEntries(node.attrs.map(a => [a.name, a.value])), children: node.childNodes });
   for (const child of node.childNodes || []) elements(child, output);
   return output;
+}
+function firstPhoto(node) {
+  const attrs = Object.fromEntries((node.attrs || []).map(a => [a.name, a.value]));
+  if ('hidden' in attrs || attrs['aria-hidden'] === 'true' || ['nav','svg','template','dialog'].includes(node.tagName)) return;
+  if (node.tagName === 'img' && attrs.src && !/\.svg(?:$|[?#])/i.test(attrs.src) && !['none','presentation'].includes(attrs.role) &&
+      attrs.width !== '1' && attrs.height !== '1' && /^https?:/.test(new URL(attrs.src, origin).href)) return attrs;
+  for (const child of node.childNodes || []) {
+    const image = firstPhoto(child);
+    if (image) return image;
+  }
 }
 const utf8 = new TextDecoder('utf-8', {fatal:true});
 const agentIndex = utf8.decode(await readFile(path.join(root, 'llms.txt')));
@@ -53,7 +63,19 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
   assert(!nodes.some(n => n.attr.name === 'robots' && n.attr.content?.includes('noindex')));
   assert(nodes.some(n => n.attr.charset?.toLowerCase() === 'utf-8'));
   assert(nodes.some(n => n.attr.property === 'og:url' && n.attr.content === origin + route));
-  assert(nodes.some(n => n.attr.property === 'og:image' && n.attr.content === origin + '/social.jpg'));
+  const metadata = key => nodes.find(n => n.attr.property === key || n.attr.name === key)?.attr.content;
+  const preview = new URL(metadata('og:image'));
+  assert.equal(metadata('twitter:image'), preview.href, route);
+  assert.equal(metadata('twitter:image:alt'), metadata('og:image:alt'), route);
+  const main = nodes.find(n => n.name === 'main');
+  const photo = firstPhoto({childNodes: main.children});
+  const expected = new URL(photo?.src || '/social.jpg', origin + route);
+  if (expected.origin === origin && /\.(webp|avif)$/i.test(expected.pathname)) expected.pathname += '.jpg';
+  assert.equal(preview.href, expected.href, route);
+  assert.equal(metadata('og:image:width'), photo?.width || '1200', route);
+  assert.equal(metadata('og:image:height'), photo?.height || '630', route);
+  if (photo?.alt) assert.equal(metadata('og:image:alt'), photo.alt, route);
+  targets.push([route, preview.href]);
   if (route !== '/404') assert(agentIndex.includes('](' + origin + mdPath + ')'), 'Unlisted Markdown: ' + mdPath);
   const schema = JSON.parse(nodes.find(n => n.attr.type === 'application/ld+json').children[0].value)['@graph'];
   const churches = schema.filter(n => n['@type'] === 'Church');
@@ -92,6 +114,9 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
     if (n.attr.srcset) for (const candidate of n.attr.srcset.split(',')) targets.push([route, candidate.trim().split(/\s+/)[0]]);
   }
   pages.set(route, ids);
+}
+for (const [id, form] of Object.entries(forms)) {
+  for (const step of form.welcome?.steps || []) targets.push(['/' + id.slice('connect-'.length) + '/links', step.path]);
 }
 for (const [from, target] of targets) {
   const u = new URL(target, origin + from);

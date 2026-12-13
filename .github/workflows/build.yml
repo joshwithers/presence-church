@@ -34,6 +34,7 @@ jobs:
             src/lib/event-filters.mjs
             src/lib/share.mjs
             src/data/forms.json
+            src/data/forms.mjs
             .astro/form-routes.json
             .astro/markdown-routes.json
             .astro/calendar-routes.json

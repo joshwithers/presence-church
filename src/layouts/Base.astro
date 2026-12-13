@@ -6,12 +6,17 @@ import Nav from '@/components/Nav.astro';
 import Brand from '@/components/Brand.astro';
 import DeveloperCredit from '@/components/DeveloperCredit.astro';
 import PageShare from '@/components/PageShare.astro';
-import { siteOrigin, social, type Campus } from '@/lib/site';
+import { prayerLinks, siteOrigin, social, type Campus } from '@/lib/site';
+import { pageImageCandidates } from '@/lib/social-images';
+import { imageFields, selectImage } from '../../worker/social-image.mjs';
 interface Props { compact?: boolean; localCampus?: Campus; ancestors?: {label:string;href:string}[]; title: string; description: string; path?: string; graph?: { '@type': string; '@id': string; }[]; }
 const {title, description, path = Astro.url.pathname, graph = [], ancestors = [], localCampus, compact = false} = Astro.props;
 const footerSocial = localCampus?.data.profiles.length
   ? localCampus.data.profiles.map(p => [p.name,p.url]) : social;
 const canonical = new URL(path, siteOrigin).href;
+const content = await Astro.slots.render('default');
+const candidates = pageImageCandidates(content, canonical);
+const image = selectImage(candidates);
 const fullTitle = path === '/' ? 'Presence Church | Gold Coast, Toowoomba & Philippines' : title + ' | Presence Church';
 const org = siteOrigin + '/#organisation';
 const locations = graph.filter(entity => entity['@type'] === 'Church').map(entity => ({'@id': entity['@id']}));
@@ -35,18 +40,20 @@ const json = {'@context':'https://schema.org','@graph': [
   <meta property="og:type" content="website" /><meta property="og:locale" content="en_AU" />
   <meta property="og:site_name" content="Presence Church" /><meta property="og:title" content={fullTitle} />
   <meta property="og:description" content={description} /><meta property="og:url" content={canonical} />
-  <meta property="og:image" content={siteOrigin + '/social.jpg'} /><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Presence Church, Gold Coast, Toowoomba and Philippines" /><meta name="twitter:card" content="summary_large_image" />
+  {Object.entries(imageFields).map(([key, field]) => candidates.every(candidate => candidate[field]) &&
+    <meta property={key.startsWith('og:') ? key : undefined} name={key.startsWith('twitter:') ? key : undefined}
+      content={image[field]} data-image-candidates={key === 'og:image' && candidates.length > 1 ? encodeURIComponent(JSON.stringify(candidates)) : undefined} />)}
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#ffffff" /><link rel="icon" type="image/svg+xml" href="/favicon.svg" /><Fonts />
   <script type="application/ld+json" set:html={JSON.stringify(json).replaceAll('<', '\\u003c')} />
 </head><body>
   <a class="skip" href="#main">Skip to content</a>
   {compact && localCampus ? <header class="shell nav-bar"><Brand /><a class="pill dark" href={'/' + localCampus.id}>Visit campus <Arrow /></a></header> : <Nav />}
-  <main id="main" tabindex="-1"><slot /></main>
+  <main id="main" tabindex="-1" set:html={content} />
   <PageShare url={canonical} title={fullTitle} />
   <footer class={compact ? 'py-6' : 'footer'}><div class="shell">
     {compact ? <a class="inline-flex min-h-11 items-center text-sm underline" href="/privacy-policy">Privacy policy</a> : <>
-      <div class="footer-top"><Brand /><nav aria-label="Footer"><a href="/#locations">Our locations</a><a href={localCampus?.data.contactPath ?? '/goldcoast/visit'}>Contact</a><a href="/enewsletter">Email news</a><a href="/prayer-requestpraise-report">Prayer requests</a></nav>
+      <div class="footer-top"><Brand /><nav aria-label="Footer"><a href="/#locations">Our locations</a><a href={localCampus?.data.contactPath ?? '/goldcoast/visit'}>Contact</a><a href="/enewsletter">Email news</a>{prayerLinks.map(([label, href]) => <a {href}>{label}</a>)}</nav>
         <div class="footer-social">{footerSocial.map(([name,url]) => <a href={url}>{name} <Arrow /></a>)}</div>
       </div>
       <div class="footer-bottom"><span>Presence Church</span><span>Gold Coast · Toowoomba · Philippines</span><a href="/privacy-policy">Privacy policy</a></div>

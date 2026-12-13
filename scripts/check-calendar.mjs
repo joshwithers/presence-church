@@ -156,6 +156,8 @@ async function checkCampusLinks() {
     const response = await worker.fetch(path, { headers: { 'X-Test-Now': '2000-01-01T00:00:00Z' } });
     assert.equal(response.status, 200, path);
     const page = parse(await response.text());
+    const prayerNav = elements(page, 'nav').find(n => attribute(n,'aria-label') === 'Prayer and praise');
+    assert.deepEqual(elements(prayerNav,'a').map(link => attribute(link,'href')), ['/prayer-requests','/praise-reports']);
     const panels = elements(page, 'details');
     assert.deepEqual(panels.slice(0, 2).map(panel => attribute(panel, 'id')), ['connect', 'giving']);
     assert.equal(attribute(elements(panels[0], 'form')[0], 'action'), '/forms/connect-' + campus);
@@ -196,10 +198,20 @@ try {
   const after = '2027-01-17T14:00:00.000Z';
   const detail = '/goldcoast/events/dan-bates';
   for (const path of ['/goldcoast', detail]) {
-    assert.match(await getAt(path, before), /<img[^>]+alt="Dan Bates/);
+    const active = await getAt(path, before);
+    assert.match(active, /<img[^>]+alt="Dan Bates/);
     const html = await getAt(path, after, { headers: { 'If-None-Match': '*', Range: 'bytes=0-20' } });
     assert.doesNotMatch(html, /<img[^>]+alt="Dan Bates/);
-    if (path === detail) assert.match(html, /This event has ended/);
+    if (path === detail) {
+      assert.match(html, /This event has ended/);
+      for (const [markup, expected] of [[active,/dan-bates[^"]*\.jpg$/],[html,/\/social\.jpg$/]]) {
+        const meta = elements(parse(markup), 'meta');
+        for (const key of ['og:image','twitter:image']) {
+          assert.match(attribute(meta.find(n => attribute(n,'property') === key || attribute(n,'name') === key),'content'), expected);
+        }
+        assert(!markup.includes('data-image-candidates'));
+      }
+    }
   }
   for (const path of ['/events','/goldcoast/events','/goldcoast/announcements']) {
     assert((await getAt(path, before)).includes('href="' + detail + '"'), path);
@@ -212,6 +224,12 @@ try {
   assert.doesNotMatch(directory, /class="group event-card/);
   assert.match(directory, /There are no upcoming events listed/);
   assert.equal(await getAt('/goldcoast', after, {method:'HEAD'}), '');
+  for (const old of ['/inservice','/inservice/']) {
+    const redirect = await worker.fetch(old + '?from=qr', {redirect:'manual'});
+    assert.equal(redirect.status,301);
+    const target = new URL(redirect.headers.get('location'), 'https://church.example');
+    assert.equal(target.pathname + target.search, '/goldcoast/links?from=qr');
+  }
   for (const old of ['/updates', '/updates/']) {
     const response = await worker.fetch(old + '?from=archive', { redirect: 'manual' });
     assert.equal(response.status, 301);
