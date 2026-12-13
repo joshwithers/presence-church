@@ -39,7 +39,7 @@ You can paste this instruction into your agent:
 
 ## 5 · Agent connects Instagram
 
-- [ ] Check the Gold Coast and Toowoomba profile embeds in a logged-out browser and open a thumbnail from each. Instagram serves the recent posts directly. Both accounts must be public and allow embeds. Once the Philippines team confirms its handle, add `<Instagram username="campus_handle" />` to its location file and check it the same way.
+- [ ] Check the Gold Coast, Toowoomba and Philippines profile embeds in a logged-out browser and open a thumbnail from each. Instagram serves the recent posts directly. Each account must be public and allow embeds. The Philippines campus uses [@presence_church_philippines](https://www.instagram.com/presence_church_philippines/).
 
 ### Optional build-time gallery
 
