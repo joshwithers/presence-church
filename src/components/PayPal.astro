@@ -3,6 +3,6 @@ import SiteForm from './SiteForm.astro';
 import forms from '@/data/forms.mjs';
 const [button] = forms['toowoomba-paypal'].fields;
 ---
-<SiteForm name="toowoomba-paypal" button="Give with PayPal">
+<SiteForm name="toowoomba-paypal" button="Continue to checkout">
   <input type="hidden" name={button.id} value={button.options![0]} />
 </SiteForm>

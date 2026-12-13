@@ -1,8 +1,9 @@
-import { providerHandoff } from '../worker/provider-handoff.mjs';
+import { nativeHandoff, handoffResponse } from '../worker/provider-handoff.mjs';
 import { escape, validateSubmission } from '../worker/form-fields.mjs';
-import { digest, limitIp, now, readRequest, requireThat, staff } from './security.mjs';
+import { digest, limitIp, now, readRequest, requireThat, staff, testingMode } from './security.mjs';
 import { formById, intakeStatus } from './forms.mjs';
-import { messages, deliver, jobsPerInvocation } from './delivery.mjs';
+import { checkoutAvailable, planConnections } from './integrations/connections.mjs';
+import { messages, deliverJobs } from './delivery.mjs';
 
 export function publicResult(request, env, status, message) {
   const origin = request.headers.get('Origin');
@@ -79,37 +80,84 @@ export async function submit(request, env, ctx, id) {
   requireThat(!suppliedKey || /^[a-f0-9-]{36}$/i.test(suppliedKey), 422, 'Reload this form and try again.');
   const key = suppliedKey || challenge;
   const fingerprint = await digest(JSON.stringify(validated.valuesById));
-  const accepted = () =>
-    env.FORM_MODE === 'testing'
-      ? publicResult(
-          request,
-          env,
-          200,
-          form.handoff
-            ? 'Test entry saved. The test ends here before opening ' + form.handoff.provider + '.'
-            : 'Thank you. Your test entry has been saved.'
-        )
-      : form.handoff
-        ? providerHandoff(request, form, validated.valuesById, env.SITE_ORIGIN)
-        : publicResult(request, env, 200, 'Thank you. The church has received your submission.');
+  function accepted(receipt) {
+    const handoff = receipt?.handoff;
+    if (receipt?.checkoutUnavailable)
+      return publicResult(
+        request,
+        env,
+        200,
+        'Your entry is saved. Checkout is unavailable. Contact the church before paying.'
+      );
+    if (receipt?.testing || testingMode(env))
+      return publicResult(
+        request,
+        env,
+        200,
+        handoff
+          ? 'Test entry saved. The test ends here before opening ' + handoff.provider + '.'
+          : 'Thank you. Your test entry has been saved.'
+      );
+    if (handoff) return handoffResponse(request, handoff, env.SITE_ORIGIN);
+    if (!receipt && form.handoff)
+      return publicResult(
+        request,
+        env,
+        200,
+        'Your earlier entry was saved. Contact the church to confirm its status.'
+      );
+    return publicResult(request, env, 200, 'Thank you. The church has received your submission.');
+  }
   const existing = () =>
     env.DB.prepare(
-      'SELECT form_id,submission_key,fingerprint FROM entries WHERE (form_id=? AND submission_key=?) OR challenge=?'
+      'SELECT form_id,submission_key,fingerprint,receipt FROM entries WHERE (form_id=? AND submission_key=?) OR challenge=?'
     )
       .bind(id, key, challenge)
       .first();
-  function same(row) {
+  async function same(row) {
     requireThat(
       row.form_id === id && row.fingerprint === fingerprint,
       409,
       'The form changed after it was sent. Reload it to start a new entry.'
     );
-    return accepted();
+    const receipt = JSON.parse(row.receipt);
+    if (
+      receipt?.checkoutPin &&
+      !receipt.testing &&
+      !(await checkoutAvailable(env, form, receipt.checkoutPin))
+    )
+      return accepted({ checkoutUnavailable: true });
+    if (
+      receipt?.handoff &&
+      !receipt.testing &&
+      !receipt.checkoutPin &&
+      form.connections.some((id) => form.connectionPins[id]?.replaces === receipt.handoff.provider)
+    )
+      return publicResult(
+        request,
+        env,
+        200,
+        'Your earlier entry was saved. Contact the church to confirm its status.'
+      );
+    return accepted(receipt);
   }
   const prior = await existing();
   if (prior) return same(prior);
   await verify(request, env, token, id);
-  const jobs = messages(form, env, validated);
+  const entry = crypto.randomUUID();
+  const connections = await planConnections(env, form, validated.valuesById, entry);
+  const handoff =
+    form.handoff && !connections.replacesNative
+      ? nativeHandoff(form, validated.valuesById)
+      : connections.handoff;
+  const testing = testingMode(env);
+  const receipt = {
+    testing,
+    handoff: testing && handoff ? { provider: handoff.provider } : handoff,
+    checkoutPin: connections.checkoutPin,
+    checkoutUnavailable: connections.checkoutUnavailable,
+  };
+  const jobs = [...messages(form, env, validated), ...connections.jobs];
   const fields = form.fields.filter((f) => f.type !== 'section');
   const answers = validated.answers.map(([label, display], i) => ({
     id: fields[i].id,
@@ -118,12 +166,11 @@ export async function submit(request, env, ctx, id) {
     display,
     values: validated.valuesById[fields[i].id],
   }));
-  const entry = crypto.randomUUID(),
-    timestamp = now();
+  const timestamp = now();
   const inserts = [
     env.DB.prepare(
-      `INSERT INTO entries(id,form_id,submission_key,fingerprint,challenge,answers,received,form_version)
-    SELECT ?,?,?,?,?,?,?,? WHERE COALESCE((SELECT version FROM forms WHERE id=?),0)=?`
+      `INSERT INTO entries(id,form_id,submission_key,fingerprint,challenge,answers,received,form_version,receipt)
+    SELECT ?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT version FROM forms WHERE id=?),0)=?`
     ).bind(
       entry,
       id,
@@ -133,6 +180,7 @@ export async function submit(request, env, ctx, id) {
       JSON.stringify(answers),
       timestamp,
       form.version,
+      JSON.stringify(receipt),
       id,
       form.version
     ),
@@ -140,13 +188,16 @@ export async function submit(request, env, ctx, id) {
   const jobIds = [];
   for (const job of jobs) {
     const jobId = crypto.randomUUID();
-    const recipient = job.visitor ? await digest(job.to.toLowerCase()) : null;
+    const channel = job.channel || 'email';
+    const recipient = job.visitor
+      ? await digest((channel === 'email' ? '' : channel + ':') + job.to.toLowerCase())
+      : null;
     inserts.push(
       env.DB.prepare(
-        `INSERT INTO deliveries(id,entry_id,kind,payload,created,due,recipient_key,state)
-      SELECT ?,?,?,?,?,?,?, CASE WHEN ? IS NOT NULL AND
+        `INSERT INTO deliveries(id,entry_id,kind,payload,created,due,recipient_key,channel,detail,state)
+      SELECT ?,?,?,?,?,?,?,?,?, COALESCE(?, CASE WHEN ? IS NOT NULL AND
         (SELECT COUNT(*) FROM deliveries WHERE recipient_key=? AND created>? AND state!='suppressed')>=6
-        THEN 'suppressed' ELSE 'pending' END WHERE EXISTS(SELECT 1 FROM entries WHERE id=?)`
+        THEN 'suppressed' ELSE 'pending' END) WHERE EXISTS(SELECT 1 FROM entries WHERE id=?)`
       ).bind(
         jobId,
         entry,
@@ -155,6 +206,9 @@ export async function submit(request, env, ctx, id) {
         timestamp,
         timestamp,
         recipient,
+        channel,
+        job.detail || null,
+        job.state || null,
         recipient,
         recipient,
         timestamp - 3600,
@@ -171,6 +225,7 @@ export async function submit(request, env, ctx, id) {
     if (concurrent) return same(concurrent);
     throw error;
   }
-  ctx.waitUntil(Promise.all(jobIds.slice(0, jobsPerInvocation).map((job) => deliver(env, job))));
-  return accepted();
+  // The intake batch also consumes the Worker's request budget. Cron drains the remaining jobs.
+  ctx.waitUntil(deliverJobs(env, jobIds.slice(0, 4)));
+  return accepted(receipt);
 }

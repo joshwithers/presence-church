@@ -7,7 +7,7 @@
   "preview_urls": false,
   "routes": [{ "pattern": "forms.presence.org.au", "custom_domain": true }],
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": true },
-  "vars": { "CRM_ORIGIN": "https://forms.presence.org.au", "SITE_ORIGIN": "https://presence.org.au" },
+  "vars": { "FORM_MODE": "send", "CRM_ORIGIN": "https://forms.presence.org.au", "SITE_ORIGIN": "https://presence.org.au" },
   "d1_databases": [{ "binding": "DB", "database_name": "presence-forms", "migrations_dir": "migrations" }],
   "send_email": [{ "name": "EMAIL" }],
   "ai": { "binding": "AI" },

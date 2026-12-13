@@ -38,7 +38,8 @@ export async function handleForm(request, env, now) {
   const { error, answers, replyTo, valuesById } = validateSubmission(form,data,route.locationOptions);
   if (error) return respond(422,error);
   if (form.handoff) {
-    if (!preview && env.FORM_MODE !== 'send') return respond(503,'This form is temporarily unavailable.');
+    if (preview) return respond(200, 'Preview complete. No request was sent to ' + form.handoff.provider + '.');
+    if (env.FORM_MODE !== 'send') return respond(503,'This form is temporarily unavailable.');
     return providerHandoff(request,form,valuesById,url.origin);
   }
   if (!preview) {

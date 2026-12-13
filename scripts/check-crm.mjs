@@ -57,6 +57,7 @@ before(async () => {
     TURNSTILE_SECRET: 'fixture',
     FORM_LIMIT: { limit: async () => ({ success: true }) },
     FORM_FROM: 'church@example.org',
+    FORM_MODE: 'send',
     FORM_RECIPIENTS: JSON.stringify(
       Object.fromEntries(Object.values(native).map((f) => [f.inbox, f.inbox + '@example.org']))
     ),
@@ -815,4 +816,380 @@ test('hosted testing sends to both testers, protects codes, and stops provider h
   assert.equal(saved.status, 200);
   await settled();
   assert.equal(sent.length, start + 4);
+});
+
+async function connectionFixture(t) {
+  const manager = crypto.randomUUID() + '@example.org';
+  const oldAccess = env.STAFF_ACCESS;
+  env.STAFF_ACCESS = JSON.stringify({ [manager]: ['group:office'] });
+  t.after(() => {
+    env.STAFF_ACCESS = oldAccess;
+  });
+  const cookie = await login(manager);
+  const fields = [
+    { id: 'email', type: 'email', label: 'Email', required: true },
+    { id: 'phone', type: 'tel', label: 'Mobile' },
+    {
+      id: 'choices',
+      type: 'checkbox',
+      label: 'Contact permissions',
+      options: ['Church news', 'SMS reminder'],
+    },
+    { id: 'private', type: 'textarea', label: 'Private notes' },
+  ];
+  const created = await request('/api/forms', { cookie, method: 'POST', data: { title: 'Retreat', fields } });
+  assert.equal(created.status, 201);
+  const { id } = await created.json();
+  const configs = {
+    news: {
+      type: 'buttondown',
+      forms: [id],
+      newsletter: crypto.randomUUID(),
+      recipient: 'email',
+      consentField: 'choices',
+      consentValue: 'Church news',
+    },
+    reminder: {
+      type: 'twilio',
+      forms: [id],
+      account: 'AC' + '1'.repeat(32),
+      messagingService: 'MG' + '2'.repeat(32),
+      dailyLimit: 50,
+      apiKeySid: 'SK' + '4'.repeat(32),
+      recipient: 'phone',
+      consentField: 'choices',
+      consentValue: 'SMS reminder',
+      message: 'Retreat starts at ten.',
+    },
+    fee: { type: 'stripe-link', forms: [id], url: 'https://buy.stripe.com/test_retreat' },
+  };
+  const bindings = {
+    ...env,
+    FORM_CONNECTIONS: configs,
+    CONNECT_NEWS: 'fixture-news',
+    CONNECT_REMINDER: 'fixture-sms',
+  };
+  const getForm = async (key = id) =>
+    (await (await request('/api/forms/' + key, { cookie, bindings })).json()).form;
+  async function enable(keys, key = id, change = {}) {
+    const form = await getForm(key);
+    const connectionVersions = Object.fromEntries(
+      form.connectionOptions.map((item) => [item.id, item.version])
+    );
+    return request('/api/forms/' + key, {
+      cookie,
+      bindings,
+      method: 'PUT',
+      data: { ...form, connections: keys, connectionVersions, ...change },
+    });
+  }
+  const data = (choices = [], phone = '+61 412 345 678') => {
+    const value = publicBody(id, {
+      email: crypto.randomUUID() + '@example.org',
+      phone,
+      private: 'Pastoral notes',
+    });
+    for (const item of choices) value.append('choices', item);
+    return value;
+  };
+  const entry = async (value) => {
+    await settled();
+    const saved = await env.DB.prepare('SELECT id FROM entries WHERE form_id=? AND submission_key=?')
+      .bind(id, value.get('_submission'))
+      .first();
+    return (await request('/api/forms/' + id + '/entries/' + saved.id, { cookie, bindings })).json();
+  };
+  const calls = [];
+  const priorFetch = globalThis.fetch;
+  let reply = (url) =>
+    url.hostname === 'api.buttondown.com'
+      ? Response.json({ id: crypto.randomUUID() })
+      : Response.json({ sid: 'SM' + '3'.repeat(32) });
+  globalThis.fetch = async (input, options) => {
+    const url = new URL(input);
+    if (url.hostname === 'challenges.cloudflare.com') return priorFetch(input, options);
+    assert(['api.buttondown.com', 'api.twilio.com'].includes(url.hostname));
+    calls.push({ url, options });
+    return reply(url, options);
+  };
+  t.after(() => {
+    globalThis.fetch = priorFetch;
+  });
+  return {
+    id,
+    cookie,
+    bindings,
+    configs,
+    data,
+    entry,
+    getForm,
+    enable,
+    calls,
+    setReply(fn) {
+      reply = fn;
+    },
+  };
+}
+
+test('connections are form-scoped, send only consented fields, and reuse one checkout on concurrent submissions', async (t) => {
+  const f = await connectionFixture(t);
+  f.configs.other = { ...f.configs.fee, forms: ['another-form'] };
+  f.configs.invalid = { ...f.configs.fee, url: 'https://example.org/checkout' };
+  assert.deepEqual(
+    (await f.getForm()).connectionOptions.map((o) => o.id),
+    ['news', 'reminder', 'fee']
+  );
+  assert.equal((await f.enable(['other'])).status, 422);
+  assert.equal((await f.enable(['fee'], undefined, { connectionVersions: { fee: 'outdated' } })).status, 409);
+  assert.equal((await f.enable(['news', 'reminder', 'fee'])).status, 200);
+  const value = f.data(['Church news', 'SMS reminder']);
+  const second = new URLSearchParams(value);
+  second.set('cf-turnstile-response', publicBody(f.id, {}).get('cf-turnstile-response'));
+  const [r, duplicate] = await Promise.all([
+    post(f.id, value, { bindings: f.bindings }),
+    post(f.id, second, { bindings: f.bindings }),
+  ]);
+  assert.equal(r.status, 200);
+  assert.equal(duplicate.status, 200);
+  const receipt = await r.json();
+  assert.deepEqual(await duplicate.json(), receipt);
+  const detail = await f.entry(value);
+  assert.equal(receipt.handoff.action, f.configs.fee.url + '?client_reference_id=' + detail.id);
+  assert.equal(receipt.handoff.method, 'GET');
+  assert.equal(detail.handoff, 'Stripe Checkout');
+  assert.deepEqual(detail.deliveries.map((d) => d.channel).sort(), ['buttondown', 'email', 'twilio']);
+  assert(detail.deliveries.every((d) => d.state === 'sent'));
+  const news = f.calls.find((c) => c.url.hostname === 'api.buttondown.com').options;
+  assert.deepEqual(JSON.parse(news.body), { email_address: value.get('email') });
+  assert.equal(news.headers['Buttondown-Context'], f.configs.news.newsletter);
+  assert.equal(
+    news.headers['X-Idempotency-Key'],
+    detail.deliveries.find((d) => d.channel === 'buttondown').id
+  );
+  const sms = f.calls.find((c) => c.url.hostname === 'api.twilio.com').options;
+  assert.deepEqual(Object.fromEntries(sms.body), {
+    To: '+61412345678',
+    MessagingServiceSid: f.configs.reminder.messagingService,
+    Body: f.configs.reminder.message,
+  });
+  assert.equal(sms.redirect, 'manual');
+  assert.equal(sms.headers.Authorization, 'Basic ' + btoa(f.configs.reminder.apiKeySid + ':fixture-sms'));
+  const redirect = await post(f.id, value, { bindings: f.bindings, headers: { Accept: 'text/html' } });
+  assert.equal(redirect.status, 303);
+  assert.equal(redirect.headers.get('Location'), receipt.handoff.action);
+  const noConsent = f.data();
+  await post(f.id, noConsent, { bindings: f.bindings });
+  assert.deepEqual(
+    (await f.entry(noConsent)).deliveries.map((job) => job.channel),
+    ['email']
+  );
+  assert.equal(f.calls.length, 2);
+  const invalidPhone = f.data(['SMS reminder'], '04 1234 5678');
+  await post(f.id, invalidPhone, { bindings: f.bindings });
+  assert.equal((await f.entry(invalidPhone)).deliveries.find((d) => d.channel === 'twilio').state, 'skipped');
+  assert.equal(f.calls.length, 2);
+  f.configs.fee.url = 'https://buy.stripe.com/test_changed';
+  assert(!(await f.getForm()).connectionOptions.find((o) => o.id === 'fee').selected);
+  assert.match(
+    (await (await post(f.id, value, { bindings: f.bindings })).json()).message,
+    /Checkout is unavailable/
+  );
+});
+
+test('a test entry stays simulated on replay and during a production-mode drain', async (t) => {
+  const f = await connectionFixture(t);
+  assert.equal((await f.enable(['fee', 'news', 'reminder'])).status, 200);
+  const value = f.data(['Church news', 'SMS reminder']);
+  const testing = { ...f.bindings, FORM_MODE: 'testing', TEST_MAILBOXES: 'testing@example.org' };
+  const response = await post(f.id, value, { bindings: testing });
+  assert.match((await response.json()).message, /before opening Stripe/);
+  let detail = await f.entry(value);
+  assert(detail.deliveries.filter((d) => d.channel !== 'email').every((d) => d.state === 'simulated'));
+  // Model a Worker restart before the first dispatch, after the test binding is removed.
+  await env.DB.prepare("UPDATE deliveries SET state='pending',due=0 WHERE entry_id=? AND state='simulated'")
+    .bind(detail.id)
+    .run();
+  await crm.scheduled({}, f.bindings);
+  detail = await f.entry(value);
+  assert(detail.deliveries.filter((d) => d.channel !== 'email').every((d) => d.state === 'simulated'));
+  const replay = await post(f.id, value, { bindings: f.bindings, headers: { Accept: 'text/html' } });
+  const html = await replay.text();
+  assert.match(html, /Test entry saved/);
+  assert(!html.includes('buy.stripe.com'));
+  assert.equal(f.calls.length, 0);
+});
+
+test('credentials, throttling, uncertain provider acceptance, and revoked destinations have separate outcomes', async (t) => {
+  const f = await connectionFixture(t);
+  assert.equal((await f.enable(['news', 'reminder'])).status, 200);
+  delete f.bindings.CONNECT_NEWS;
+  const value = f.data(['Church news', 'SMS reminder']);
+  f.setReply(() => {
+    throw new Error('Provider timeout');
+  });
+  assert.equal((await post(f.id, value, { bindings: f.bindings })).status, 200);
+  let detail = await f.entry(value);
+  const sms = detail.deliveries.find((d) => d.channel === 'twilio');
+  const news = detail.deliveries.find((d) => d.channel === 'buttondown');
+  assert.equal(sms.state, 'unconfirmed');
+  assert.equal(news.state, 'pending');
+  assert.equal(f.calls.length, 1);
+  f.bindings.CONNECT_NEWS = 'restored-test-fixture';
+  f.setReply(() => new Response('', { status: 429, headers: { 'Retry-After': '600' } }));
+  const wake = () => env.DB.prepare('UPDATE deliveries SET due=0 WHERE id=?').bind(news.id).run();
+  await wake();
+  await crm.scheduled({}, f.bindings);
+  const queued = await env.DB.prepare('SELECT state,due FROM deliveries WHERE id=?').bind(news.id).first();
+  assert.equal(queued.state, 'pending');
+  assert(queued.due >= Math.floor(Date.now() / 1000) + 598);
+  assert.equal(f.calls.length, 2);
+  await crm.scheduled({}, f.bindings);
+  assert.equal(f.calls.length, 2);
+  f.configs.news.newsletter = crypto.randomUUID();
+  await wake();
+  await crm.scheduled({}, f.bindings);
+  detail = await f.entry(value);
+  assert.equal(detail.deliveries.find((d) => d.id === news.id).state, 'skipped');
+  assert.equal(detail.deliveries.find((d) => d.id === sms.id).state, 'unconfirmed');
+  assert.equal(f.calls.length, 2);
+});
+
+test('the existing Subscribe button can switch providers without changing the endpoint or subscribing twice', async (t) => {
+  const f = await connectionFixture(t);
+  const id = 'newsletter-enewsletter';
+  f.configs.news = {
+    type: 'buttondown',
+    forms: [id, f.id],
+    recipient: 'EMAIL',
+    replaces: 'Mailchimp',
+    newsletter: crypto.randomUUID(),
+  };
+  assert.equal((await f.enable(['news'], id)).status, 200);
+  assert.equal((await f.enable(['news'])).status, 422);
+  const value = publicBody(id, { EMAIL: 'newsletter-migration@example.org' });
+  const receipt = await post(id, value, { bindings: f.bindings });
+  assert.equal(receipt.status, 200);
+  assert.equal((await receipt.json()).handoff, undefined);
+  await settled();
+  assert.equal(f.calls.length, 1);
+  assert.deepEqual(JSON.parse(f.calls[0].options.body), {
+    email_address: 'newsletter-migration@example.org',
+  });
+  assert.equal((await f.enable([], id)).status, 200);
+  const restored = await post(id, publicBody(id, { EMAIL: 'restored@example.org' }), {
+    bindings: f.bindings,
+  });
+  assert.equal((await restored.json()).handoff.action, native[id].handoff.action);
+});
+
+test('a disconnected job stays cancelled after re-enabling and unknown modes simulate all services', async (t) => {
+  const f = await connectionFixture(t);
+  delete f.configs.news.newsletter;
+  delete f.bindings.CONNECT_NEWS;
+  assert.equal((await f.enable(['news', 'fee'])).status, 200);
+  const old = f.data(['Church news']);
+  await post(f.id, old, { bindings: f.bindings });
+  const job = (await f.entry(old)).deliveries.find((d) => d.channel === 'buttondown');
+  assert.equal(job.state, 'pending');
+  assert.equal((await f.enable([])).status, 200);
+  assert.equal((await f.enable(['news', 'fee'])).status, 200);
+  f.bindings.CONNECT_NEWS = 'test-only';
+  await env.DB.prepare('UPDATE deliveries SET due=0 WHERE id=?').bind(job.id).run();
+  await crm.scheduled({}, f.bindings);
+  assert.equal((await f.entry(old)).deliveries.find((d) => d.id === job.id).state, 'skipped');
+  assert.match(
+    (await (await post(f.id, old, { bindings: f.bindings })).json()).message,
+    /Checkout is unavailable/
+  );
+  const value = f.data(['Church news']);
+  const bindings = { ...f.bindings, FORM_MODE: undefined, TEST_MAILBOXES: 'preview@example.org' };
+  const simulated = await post(f.id, value, { bindings });
+  assert.match((await simulated.json()).message, /before opening Stripe/);
+  assert.equal((await f.entry(value)).deliveries.find((d) => d.channel === 'buttondown').state, 'simulated');
+  assert.equal(f.calls.length, 0);
+  f.setReply(() => Response.json({ code: 'subscriber_already_exists' }, { status: 400 }));
+  const previousSubscriber = f.data(['Church news']);
+  await post(f.id, previousSubscriber, { bindings: f.bindings });
+  assert.equal(
+    (await f.entry(previousSubscriber)).deliveries.find((d) => d.channel === 'buttondown').state,
+    'skipped'
+  );
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.calls[0].options.headers['Buttondown-Context'], undefined);
+});
+
+test('a broken connection catalog preserves entries and ordinary mail while reporting the unavailable checkout', async (t) => {
+  const f = await connectionFixture(t);
+  assert.equal((await f.enable(['fee', 'news'])).status, 200);
+  f.bindings.FORM_CONNECTIONS = '{';
+  const value = f.data(['Church news']);
+  const response = await post(f.id, value, { bindings: f.bindings });
+  assert.equal(response.status, 200);
+  assert.match((await response.json()).message, /Checkout is unavailable/);
+  const { deliveries } = await f.entry(value);
+  assert.equal(deliveries.find((job) => job.channel === 'email').state, 'sent');
+  assert(deliveries.filter((job) => job.channel !== 'email').every((job) => job.state === 'skipped'));
+  assert.equal(f.calls.length, 0);
+});
+
+test('concurrent SMS requests share their connection limit across phone numbers', async (t) => {
+  const f = await connectionFixture(t);
+  // Use a separate connection from earlier tests, as an operator would for a separate budget.
+  f.configs.retreat_limit = { ...f.configs.reminder, dailyLimit: 1 };
+  f.bindings.CONNECT_RETREAT_LIMIT = 'fixture-sms-limit';
+  assert.equal((await f.enable(['retreat_limit'])).status, 200);
+  const inputs = ['+61411000001', '+61411000002'].map((phone) => f.data(['SMS reminder'], phone));
+  const responses = await Promise.all(inputs.map((value) => post(f.id, value, { bindings: f.bindings })));
+  assert(responses.every((response) => response.ok));
+  await settled();
+  const entries = await Promise.all(inputs.map((value) => f.entry(value)));
+  assert.deepEqual(entries.map((e) => e.deliveries.find((d) => d.channel === 'twilio').state).sort(), [
+    'limited',
+    'sent',
+  ]);
+  assert.equal(f.calls.length, 1);
+});
+
+test('a faulty adapter cannot prevent entry storage or delivery by another service', async (t) => {
+  const { providers } = await import('../crm/integrations/providers.mjs');
+  providers.set('unavailable-service', {
+    name: 'Unavailable service',
+    describe: () => 'Test connection',
+    valid: () => true,
+    plan() {
+      throw new Error('Fixture planning failure');
+    },
+  });
+  t.after(() => providers.delete('unavailable-service'));
+  const f = await connectionFixture(t);
+  f.configs.unavailable = { type: 'unavailable-service', forms: [f.id] };
+  assert.equal((await f.enable(['unavailable', 'news'])).status, 200);
+  const value = f.data(['Church news']);
+  assert.equal((await post(f.id, value, { bindings: f.bindings })).status, 200);
+  const detail = await f.entry(value);
+  assert.deepEqual(Object.fromEntries(detail.deliveries.map((job) => [job.channel, job.state])), {
+    email: 'sent',
+    'unavailable-service': 'skipped',
+    buttondown: 'sent',
+  });
+});
+
+test('a giving form offers the approved checkout and keeps the original provider disabled if the replacement breaks', async (t) => {
+  const f = await connectionFixture(t);
+  const id = 'toowoomba-paypal';
+  f.bindings.STAFF_ACCESS = JSON.stringify(
+    Object.fromEntries(Object.keys(JSON.parse(env.STAFF_ACCESS)).map((email) => [email, ['form:' + id]]))
+  );
+  f.configs.fee.forms = [id];
+  assert.equal((await f.enable(['fee'], id)).status, 422);
+  f.configs.fee.replaces = 'PayPal';
+  assert.equal((await f.enable(['fee'], id)).status, 200);
+  const value = () => publicBody(id, { hosted_button_id: native[id].fields[0].options[0] });
+  const checkout = await post(id, value(), { bindings: f.bindings, headers: { Accept: 'text/html' } });
+  assert.equal(checkout.status, 303);
+  assert.equal(new URL(checkout.headers.get('Location')).origin, 'https://buy.stripe.com');
+  delete f.configs.fee;
+  const saved = await post(id, value(), { bindings: f.bindings });
+  assert.match((await saved.json()).message, /Checkout is unavailable/);
+  assert.equal(f.calls.length, 0);
 });

@@ -52,7 +52,7 @@ function signIn() {
   $('identity').textContent = '';
   $('logout').hidden = true;
   $('back').replaceChildren();
-  for (const id of ['forms-list', 'entries-list', 'answers', 'deliveries', 'fields', 'rules'])
+  for (const id of ['forms-list', 'entries-list', 'answers', 'deliveries', 'fields', 'rules', 'connections'])
     $(id).replaceChildren();
   $('editor').reset();
   $('endpoint').value = $('snippet').value = '';
@@ -167,14 +167,18 @@ function entryView(entry) {
   }
   const list = $('deliveries');
   list.replaceChildren();
+  if (entry.handoff) row(list, entry.handoff + (entry.testing ? ' · Simulated' : ' · Handoff offered'));
   for (const job of entry.deliveries) {
     const fragment = document.createDocumentFragment();
     const states = {
-      sent: 'Accepted by mail service',
+      sent: job.channel === 'email' ? 'Accepted by mail service' : 'Accepted by provider',
       pending: 'Queued',
-      preparing: 'Preparing email',
+      preparing: 'Preparing',
+      skipped: 'Skipped',
+      simulated: 'Simulated',
       sending: 'Sending',
       suppressed: 'Recipient hourly limit reached',
+      limited: 'Daily service limit reached',
       failed: 'Failed',
       unconfirmed: 'Acceptance unconfirmed',
     };
@@ -185,17 +189,21 @@ function entryView(entry) {
     body.className = 'message-body';
     body.textContent = job.body;
     const recipients = [job.recipient, ...(job.copies || [])].filter(Boolean).join(', ');
-    details.append(summary, (recipients || 'Church inbox pending configuration') + ' · ' + job.subject);
+    details.append(summary);
+    if (job.channel === 'email')
+      details.append((recipients || 'Church inbox pending configuration') + ' · ' + job.subject);
+    else if (recipients) details.append(recipients);
     if (job.accepted) details.append(' · ' + date(job.accepted));
+    if (job.provider_id && job.channel !== 'email') details.append(' · Receipt ' + job.provider_id);
     if (job.composition_note) details.append(' · ' + job.composition_note);
     if (job.detail) details.append(' · ' + job.detail);
-    details.append(body);
+    if (job.body) details.append(body);
     fragment.append(details);
-    if (job.state === 'failed' || job.state === 'unconfirmed') {
+    if (['failed', 'unconfirmed', 'limited'].includes(job.state)) {
       const button = document.createElement('button');
       button.type = 'button';
       button.textContent =
-        job.state === 'unconfirmed' ? 'Retry after checking mail activity' : 'Retry delivery';
+        job.state === 'unconfirmed' ? 'Retry after checking provider activity' : 'Retry delivery';
       button.addEventListener('click', async () => {
         button.disabled = true;
         try {
@@ -286,13 +294,28 @@ function openEditor(form) {
     } else editorRow('field', field);
   }
   $('default-mail').textContent = form?.handoff
-    ? 'The visitor continues to ' +
-      form.handoff.provider +
-      '. Add a rule below to send an email about this request.'
+    ? 'Add an email rule to notify someone about this request.'
     : form?.native
       ? 'Every entry goes to the church inbox assigned to this form.' +
         (form.welcome ? ' Visitors also receive their campus next steps.' : '')
       : 'Every entry goes to the form owner at ' + (form?.owner || $('identity').textContent) + '.';
+  const choices = $('connections');
+  choices.replaceChildren();
+  for (const option of form?.connectionOptions || []) {
+    const label = document.createElement('label');
+    label.className = 'check';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = option.id;
+    input.dataset.version = option.version || '';
+    input.checked = option.selected;
+    input.disabled = Boolean(option.unavailable);
+    label.append(input, [option.label, option.provider, option.description].filter(Boolean).join(' · '));
+    if (form.connections.includes(option.id) && !option.selected)
+      label.append(' · Settings changed. Saving with this box clear disconnects the service.');
+    choices.append(label);
+  }
+  $('connection-settings').hidden = !choices.childElementCount;
   for (const rule of form?.rules || []) editorRow('rule', rule);
 }
 function editorRows(name) {
@@ -314,10 +337,13 @@ handle('add-field', 'click', () => editorRow('field').querySelector('input').foc
 handle('add-rule', 'click', () => editorRow('rule').querySelector('select').focus());
 handle('editor', 'submit', async (e) => {
   const form = current;
+  const selected = Array.from($('connections').querySelectorAll('input:checked'));
   const data = {
     title: e.target.elements.title.value,
     active: e.target.elements.active.disabled ? form.active : e.target.elements.active.checked,
     rules: editorRows('rules'),
+    connections: selected.map((input) => input.value),
+    connectionVersions: Object.fromEntries(selected.map((input) => [input.value, input.dataset.version])),
     version: form?.version,
   };
   if (!form?.native) data.fields = editorRows('fields');

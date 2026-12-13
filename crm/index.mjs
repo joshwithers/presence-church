@@ -13,6 +13,7 @@ import { canManage, formById, formsFor, intakeStatus, saveForm } from './forms.m
 import { publicResult, submit } from './submissions.mjs';
 import { entryDetail, entryList, exportAllCsv, exportCsv } from './entries.mjs';
 import { deliver, drain } from './delivery.mjs';
+import { connectionOptions } from './integrations/connections.mjs';
 import { embed } from './embed.mjs';
 
 async function api(request, env, ctx, url) {
@@ -32,7 +33,7 @@ async function api(request, env, ctx, url) {
   if (path === '/api/forms') {
     if (method === 'GET') return Response.json({ email: user.email, forms: await formsFor(env, user) });
     if (method === 'POST')
-      return Response.json(await saveForm(env.DB, user, null, await json()), { status: 201 });
+      return Response.json(await saveForm(env, user, null, await json()), { status: 201 });
   }
   const match =
     /^\/api\/forms\/([a-z0-9-]+)(?:\/(entries\.csv|entries)(?:\/([a-f0-9-]{36})(?:\/retry\/([a-f0-9-]{36}))?)?)?$/.exec(
@@ -42,12 +43,18 @@ async function api(request, env, ctx, url) {
   const [, id, resource, entry, job] = match;
   const form = await formById(env.DB, id);
   requireThat(canManage(form, user), 404, 'Form not found.');
-  if (!resource && method === 'GET')
+  if (!resource && method === 'GET') {
+    const { connectionPins, ...editable } = form;
     return Response.json({
-      form: { ...form, intakeStatus: intakeStatus(form, staff(env)) },
+      form: {
+        ...editable,
+        connectionOptions: await connectionOptions(env, form),
+        intakeStatus: intakeStatus(form, staff(env)),
+      },
       ...embed(form, env),
     });
-  if (!resource && method === 'PUT') return Response.json(await saveForm(env.DB, user, form, await json()));
+  }
+  if (!resource && method === 'PUT') return Response.json(await saveForm(env, user, form, await json()));
   if (resource === 'entries.csv' && !entry && method === 'GET') return exportCsv(env.DB, form, url);
   if (resource === 'entries' && !entry && method === 'GET')
     return Response.json(await entryList(env.DB, id, url.searchParams.get('before')));
@@ -65,7 +72,7 @@ async function api(request, env, ctx, url) {
     if (job && method === 'POST') {
       const result = await env.DB.prepare(
         `UPDATE deliveries SET state='pending',attempts=0,due=?,detail=NULL
-        WHERE id=? AND state IN ('failed','unconfirmed') AND entry_id=? AND EXISTS(SELECT 1 FROM entries WHERE id=? AND form_id=?)`
+        WHERE id=? AND state IN ('failed','unconfirmed','limited') AND entry_id=? AND EXISTS(SELECT 1 FROM entries WHERE id=? AND form_id=?)`
       )
         .bind(now(), job, entry, entry, id)
         .run();

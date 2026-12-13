@@ -117,7 +117,7 @@ const heading = 'font-bold tracking-tighter uppercase leading-none trim-caps';
                 <dl id="answers"></dl>
                 <button id="review"></button>
                 <Text tag="h2" variant="displaySM" class={heading} data-headline>
-                  Email delivery
+                  Delivery and services
                 </Text>
                 <ul class="rows" id="deliveries"></ul>
               </div>
@@ -149,6 +149,10 @@ const heading = 'font-bold tracking-tighter uppercase leading-none trim-caps';
                   <button id="add-rule" type="button">
                     Add email rule
                   </button>
+                </fieldset>
+                <fieldset id="connection-settings" hidden>
+                  <legend>Connected services</legend>
+                  <div id="connections"></div>
                 </fieldset>
                 <button class="primary">Save form</button>
               </form>

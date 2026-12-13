@@ -1,11 +1,13 @@
 import { escape, isEmail, welcomeMessage } from '../worker/form-fields.mjs';
 import { references } from './forms.mjs';
-import { now } from './security.mjs';
+import { prepareConnection } from './integrations/connections.mjs';
+import { DeliveryError } from './integrations/transport.mjs';
+import { now, testingMode } from './security.mjs';
 
 const office = 'info@presence.org.au';
 const model = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
 // Leave room for the claim, preparation, provider calls and receipt for each job.
-export const jobsPerInvocation = 8;
+const jobsPerInvocation = 8;
 function render(template, values) {
   return template.replace(/\{\{([^{}]+)\}\}/g, (_, id) => (values[id] || []).join(', ')).slice(0, 24000);
 }
@@ -63,7 +65,7 @@ export function messages(form, env, { answers, replyTo, valuesById }) {
     }
     jobs.push(payload);
   });
-  return env.FORM_MODE === 'testing' ? jobs.map((job) => ({ ...job, testing: true })) : jobs;
+  return testingMode(env) ? jobs.map((job) => ({ ...job, testing: true })) : jobs;
 }
 async function readyMessage(payload, env, job) {
   const { to, subject, replyTo, cc } = payload;
@@ -104,17 +106,8 @@ async function readyMessage(payload, env, job) {
     detail,
   };
 }
-export async function deliver(env, id) {
-  const lease = crypto.randomUUID();
-  const job = await env.DB.prepare(
-    `UPDATE deliveries SET state='preparing',lease=?,attempts=attempts+1,due=?
-    WHERE id=? AND state='pending' AND due<=? AND attempts<5 RETURNING *`
-  )
-    .bind(lease, now() + 900, id, now())
-    .first();
-  if (!job) return;
-  const payload = JSON.parse(job.payload);
-  if (payload.testing || env.FORM_MODE === 'testing') {
+async function prepareEmail(env, job, payload) {
+  if (payload.testing || testingMode(env)) {
     // A test job stays restricted to the test recipients across configuration changes and retries.
     payload.testing = true;
     const addresses = [...new Set((env.TEST_MAILBOXES || '').split(',').map((value) => value.trim()))];
@@ -129,57 +122,103 @@ export async function deliver(env, id) {
         ? 'Configure the test mailboxes'
         : 'Check the configured church inbox'
       : 'Check the mail sender configuration';
-    await env.DB.prepare(
-      "UPDATE deliveries SET state=?,detail=?,due=?,lease=NULL WHERE id=? AND lease=? AND state='preparing'"
-    )
-      .bind(job.attempts < 5 ? 'pending' : 'failed', detail, now() + 60 * 2 ** (job.attempts - 1), id, lease)
-      .run();
-    return;
+    throw new DeliveryError('pending', detail);
   }
   const mail = await readyMessage(payload, env, job);
+  return {
+    body: payload.prompt ? mail.message.text : null,
+    note: mail.detail,
+    async send() {
+      try {
+        const response = await env.EMAIL.send(mail.message);
+        if (!response?.messageId) throw new Error();
+        return response.messageId;
+      } catch (error) {
+        const code = String(error?.code || '');
+        if (
+          [
+            'E_RATE_LIMIT_EXCEEDED',
+            'E_DELIVERY_FAILED',
+            'E_INTERNAL_SERVER_ERROR',
+            'E_DAILY_LIMIT_EXCEEDED',
+          ].includes(code)
+        )
+          throw new DeliveryError('pending', code, code === 'E_DAILY_LIMIT_EXCEEDED' ? 86400 : 0);
+        if (/^E_[A-Z_]+$/.test(code)) throw new DeliveryError('failed', code);
+        throw new DeliveryError('unconfirmed', 'Check mail activity before retrying');
+      }
+    },
+  };
+}
+export async function deliver(env, id) {
+  const lease = crypto.randomUUID();
+  const job = await env.DB.prepare(
+    `UPDATE deliveries SET state='preparing',lease=?,attempts=attempts+1,due=?
+    WHERE id=? AND state='pending' AND due<=? AND attempts<5 RETURNING *`
+  )
+    .bind(lease, now() + 900, id, now())
+    .first();
+  if (!job) return;
+  const backoff = 60 * 2 ** (job.attempts - 1);
+  async function finish(state, detail, providerId = null, delay = 0) {
+    if (state === 'pending' && job.attempts >= 5) state = 'failed';
+    await env.DB.prepare(
+      'UPDATE deliveries SET state=?,detail=?,provider_id=?,accepted=?,due=?,lease=NULL WHERE id=? AND lease=?'
+    )
+      .bind(state, detail, providerId, providerId ? now() : null, now() + Math.max(backoff, delay), id, lease)
+      .run();
+  }
+  let payload, prepared;
+  try {
+    payload = JSON.parse(job.payload);
+    if (!payload || typeof payload !== 'object') throw new SyntaxError();
+    prepared =
+      job.channel === 'email'
+        ? await prepareEmail(env, job, payload)
+        : await prepareConnection(env, job, payload);
+  } catch (error) {
+    if (error instanceof DeliveryError) await finish(error.state, error.message, null, error.delay);
+    else if (error instanceof SyntaxError) await finish('failed', 'Invalid stored delivery configuration');
+    else await finish('pending', 'Delivery preparation unavailable');
+    return;
+  }
   // Only a current preparation lease can start an external send.
   const dispatch = await env.DB.prepare(
     `UPDATE deliveries SET state='sending',detail=NULL,due=?,payload=?,prepared_body=?,composition_note=?
-     WHERE id=? AND lease=? AND state='preparing' AND due>?`
+     WHERE id=? AND lease=? AND state='preparing' AND due>?
+       AND (? IS NULL OR EXISTS(SELECT 1 FROM forms WHERE id=? AND version=?))`
   )
     .bind(
       now() + 900,
       JSON.stringify(payload),
-      payload.prompt ? mail.message.text : null,
-      mail.detail,
+      prepared.body ?? null,
+      prepared.note ?? null,
       id,
       lease,
-      now()
+      now(),
+      prepared.formVersion ?? null,
+      payload.formId ?? null,
+      prepared.formVersion ?? null
     )
     .run();
-  if (!dispatch.meta.changes) return;
-  let state = 'sent',
-    detail = null,
-    providerId = null,
-    due = now();
-  try {
-    const response = await env.EMAIL.send(mail.message);
-    if (!response?.messageId) throw new Error();
-    providerId = response.messageId;
-  } catch (error) {
-    const code = String(error?.code || '');
-    const retryable = [
-      'E_RATE_LIMIT_EXCEEDED',
-      'E_DELIVERY_FAILED',
-      'E_INTERNAL_SERVER_ERROR',
-      'E_DAILY_LIMIT_EXCEEDED',
-    ].includes(code);
-    if (retryable && job.attempts < 5) {
-      state = 'pending';
-      due += code === 'E_DAILY_LIMIT_EXCEEDED' ? 86400 : 60 * 2 ** (job.attempts - 1);
-    } else state = /^E_[A-Z_]+$/.test(code) ? 'failed' : 'unconfirmed';
-    detail = state === 'unconfirmed' ? 'Check mail activity before retrying' : code;
+  if (!dispatch.meta.changes) {
+    await finish('pending', 'Delivery preparation changed before dispatch');
+    return;
   }
-  await env.DB.prepare(
-    'UPDATE deliveries SET state=?,detail=?,provider_id=?,accepted=?,due=?,lease=NULL WHERE id=? AND lease=?'
-  )
-    .bind(state, detail, providerId, providerId ? now() : null, due, id, lease)
-    .run();
+  let providerId;
+  try {
+    providerId = await prepared.send();
+  } catch (error) {
+    if (error instanceof DeliveryError) await finish(error.state, error.message, null, error.delay);
+    else await finish('unconfirmed', 'Check provider activity before retrying');
+    return;
+  }
+  await finish('sent', null, providerId);
+}
+export async function deliverJobs(env, ids) {
+  const outcomes = await Promise.allSettled(ids.map((id) => deliver(env, id)));
+  if (outcomes.some((outcome) => outcome.status === 'rejected'))
+    console.error('Could not update a form delivery. The queue will recover the job.');
 }
 export async function drain(env) {
   // A worker can stop between external acceptance and recording the receipt.
@@ -187,10 +226,10 @@ export async function drain(env) {
   await env.DB.batch([
     env.DB.prepare(
       `UPDATE deliveries SET state=CASE WHEN attempts<5 THEN 'pending' ELSE 'failed' END,
-       detail='Email preparation timed out',lease=NULL WHERE state='preparing' AND due<=?`
+       detail='Delivery preparation timed out',lease=NULL WHERE state='preparing' AND due<=?`
     ).bind(now()),
     env.DB.prepare(
-      "UPDATE deliveries SET state='unconfirmed',detail='Check mail activity before retrying',lease=NULL WHERE state='sending' AND due<=?"
+      "UPDATE deliveries SET state='unconfirmed',detail='Check provider activity before retrying',lease=NULL WHERE state='sending' AND due<=?"
     ).bind(now()),
   ]);
   const { results } = await env.DB.prepare(
@@ -199,10 +238,14 @@ export async function drain(env) {
     .bind(now(), jobsPerInvocation)
     .all();
   for (let i = 0; i < results.length; i += 5)
-    await Promise.all(results.slice(i, i + 5).map((row) => deliver(env, row.id)));
-  await env.DB.batch(
-    ['login_challenges', 'sessions', 'quotas'].map((table) =>
+    await deliverJobs(
+      env,
+      results.slice(i, i + 5).map((row) => row.id)
+    );
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM connection_attempts WHERE started<=?').bind(now() - 86400),
+    ...['login_challenges', 'sessions', 'quotas'].map((table) =>
       env.DB.prepare('DELETE FROM ' + table + ' WHERE expires<=?').bind(now())
-    )
-  );
+    ),
+  ]);
 }

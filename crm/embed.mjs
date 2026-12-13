@@ -67,7 +67,7 @@ export function embed(form, env) {
       '" data-action="church_form" data-cdata="' +
       safe(form.id) +
       '"></div>',
-    '  <button type="submit">Submit</button>',
+    '  <button type="submit">' + (form.handoff?.provider === 'Mailchimp' ? 'Subscribe' : 'Submit') + '</button>',
     '</form>',
     '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>'
   );

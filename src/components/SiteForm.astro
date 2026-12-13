@@ -10,6 +10,7 @@ const form = definitions[name];
   action={siteFormAction(name)} method="post" aria-label={form.label}>
   {testingForms && <p>Test form. Use fictitious details. The demo team can view your entry.</p>}
   <slot />
+  {crmOrigin && form.handoff && <input type="hidden" name="_submission" />}
   <div hidden><label>Leave this field empty<input name="_website" tabindex="-1" autocomplete="off" /></label></div>
   {crmOrigin && <div class="church-verification" data-sitekey={turnstileSiteKey} data-form-id={name}></div>}
   {crmOrigin && <noscript>Enable JavaScript to complete the spam protection check.</noscript>}
@@ -75,7 +76,7 @@ const form = definitions[name];
   function answers(form: HTMLFormElement) {
     const params = new URLSearchParams();
     for (const [key, value] of new FormData(form)) {
-      if (key !== 'cf-turnstile-response' && typeof value === 'string') params.append(key, value);
+      if (key !== 'cf-turnstile-response' && key !== '_submission' && typeof value === 'string') params.append(key, value);
     }
     return params;
   }
@@ -92,7 +93,15 @@ const form = definitions[name];
         status.focus();
         return;
       }
-      if (form.hasAttribute('data-handoff')) return;
+      if (form.hasAttribute('data-handoff')) {
+        const key = form.querySelector<HTMLInputElement>('input[name="_submission"]');
+        if (key) {
+          const fields = answers(form).toString();
+          if (lastAttempt?.fields !== fields) lastAttempt = { fields, key: crypto.randomUUID() };
+          key.value = lastAttempt.key;
+        }
+        return;
+      }
       event.preventDefault();
       if (button.disabled) return;
       button.disabled = true;
@@ -115,6 +124,15 @@ const form = definitions[name];
           lastAttempt = undefined;
           if (answers(form).toString() === fields) form.reset();
           else status.textContent += ' Your latest edits are still in the form.';
+          if (result.handoff?.method === 'GET') {
+            const destination = new URL(result.handoff.action);
+            if (destination.protocol === 'https:') {
+              const link = document.createElement('a');
+              link.href = destination.href;
+              link.textContent = 'Continue to checkout';
+              status.append(' ', link);
+            }
+          }
         }
       } catch {
         status.textContent = 'We could not confirm delivery. Your details are still here. Please check your connection before trying again.';
@@ -123,7 +141,7 @@ const form = definitions[name];
         const widget = widgetIds.get(form);
         if (widget !== undefined) {
           try { win.turnstile?.reset(widget); }
-          catch { status.textContent += ' Refresh the page before submitting again.'; }
+          catch { status.append(' Refresh the page before submitting again.'); }
         }
         if (document.activeElement === button || !form.contains(document.activeElement)) status.focus();
       }

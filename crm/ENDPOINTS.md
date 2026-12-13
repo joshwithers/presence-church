@@ -43,7 +43,7 @@ Each row lists a registered form, the site pages that display it and its product
 | Send an enquiry | `/send-us-an-email` | `https://forms.presence.org.au/f/send-us-an-email` |
 | Enquire about Street Presence | `/goldcoast/ministries/street-presence` | `https://forms.presence.org.au/f/streets` |
 | Enquire about Toowoomba | `/toowoomba` | `https://forms.presence.org.au/f/toowoomba` |
-| Toowoomba PayPal checkout request | `/toowoomba/giving`, `/toowoomba/links` | `https://forms.presence.org.au/f/toowoomba-paypal` |
+| Toowoomba online giving | `/toowoomba/giving`, `/toowoomba/links` | `https://forms.presence.org.au/f/toowoomba-paypal` |
 | Send an enquiry | `/goldcoast/visit` | `https://forms.presence.org.au/f/visitus` |
 | Volunteer at Presence | `/vol` | `https://forms.presence.org.au/f/vol` |
 | Register for the movie | `/goldcoast/events/volunteers-christmas-movie` | `https://forms.presence.org.au/f/volmovie` |

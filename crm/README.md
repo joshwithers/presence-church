@@ -1,8 +1,8 @@
 # Presence Church forms
 
-The staff workspace is configured for `forms.presence.org.au`. Public HTML forms send a URL-encoded POST to `/f/{form-id}` on that host. Cloudflare D1 stores the entry and its email jobs in one transaction. A visitor’s receipt means the entry has been saved. Each email has its own delivery record. The [website endpoint directory](ENDPOINTS.md) lists every form and every page that displays it.
+The staff workspace is configured for `forms.presence.org.au`. Public HTML forms send a URL-encoded POST to `/f/{form-id}` on that host. Cloudflare D1 stores the entry and its delivery jobs in one transaction. A visitor’s receipt means the entry has been saved. Each email has its own delivery record. The [website endpoint directory](ENDPOINTS.md) lists every form and every page that displays it.
 
-The DISC assessment saves the optional name and four scores calculated by the server. The four newsletter forms record a signup request and post the original subscription fields to their respective Mailchimp lists, where confirmation continues. The Toowoomba giving button records a checkout request and opens the church’s existing PayPal donation button. PayPal handles payment details and payment confirmation. Managers can add notifications to these provider forms.
+The DISC assessment saves the optional name and four scores calculated by the server. The four newsletter forms record a signup request and post the original subscription fields to their respective Mailchimp lists, where confirmation continues. The Toowoomba giving button records a checkout request and opens the church’s existing PayPal donation button. PayPal handles payment details and payment confirmation. Managers can add notifications to these forms or select an approved replacement service. See [Connecting services](INTEGRATIONS.md) for Buttondown, SMS and Stripe Checkout.
 
 ## Staff workflow
 
@@ -14,7 +14,7 @@ The DISC assessment saves the optional name and four scores calculated by the se
 
 ## Local development
 
-For local development, run `npm run build`, apply the migrations with `npx wrangler d1 migrations apply DB --local --config crm/wrangler.jsonc`, then run `npm run dev:crm` and open `http://localhost:8787`. To connect the local Astro site, run `PUBLIC_FORM_CRM_ORIGIN=http://localhost:8787 npm run dev` and open `http://localhost:4321`. Use test configuration in `crm/.dev.vars` for individual integrations. The automated suite exercises sign-in and submission with simulated mail, AI and spam checks.
+For local development, run `npm run build`, apply the migrations with `npx wrangler d1 migrations apply DB --local --config crm/wrangler.jsonc`, then run `npm run dev:crm` and open `http://localhost:8787`. To connect the local Astro site, run `PUBLIC_FORM_CRM_ORIGIN=http://localhost:8787 npm run dev` and open `http://localhost:4321`. Use test configuration in `crm/.dev.vars` for individual integrations. Set `TEST_MAILBOXES` for local submission notifications. Only the explicit CRM setting `FORM_MODE=send` enables live delivery and checkout. The automated suite exercises sign-in and submission with simulated mail, AI and spam checks.
 
 ## Hosted testing
 

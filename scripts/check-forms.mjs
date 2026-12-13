@@ -147,3 +147,19 @@ legacyTest('a native submission redirects once to a readable receipt',async()=>{
   assert.match(await receipt.text(),/sent to the church team/);
   assert.equal(sent.length,1);
 });
+
+legacyTest('standalone previews stop before external subscription and checkout', async () => {
+  for (const id of ['newsletter-enewsletter','toowoomba-paypal']) {
+    const r = await submit(id, valid(id), {FORM_MODE:'preview'});
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).handoff, undefined);
+  }
+});
+test('provider handoffs expose only the fields declared for that destination', async () => {
+  const { providerHandoff } = await import('../worker/provider-handoff.mjs');
+  const original = forms['newsletter-enewsletter'];
+  const form = {...original, fields:[...original.fields,{id:'notes',type:'text'}]};
+  const response = providerHandoff(new Request(base,{headers:{Accept:'application/json'}}), form,
+    {EMAIL:['person@example.org'],FNAME:['A'],LNAME:['B'],notes:['Internal notes']},base);
+  assert.equal(Object.hasOwn((await response.json()).handoff.fields, 'notes'), false);
+});

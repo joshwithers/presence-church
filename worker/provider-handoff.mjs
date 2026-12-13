@@ -3,9 +3,21 @@ import { escape } from './form-fields.mjs';
 // Re-post only the provider's approved fields. The browser keeps the visitor's
 // confirmation, cookies and checkout with the original Mailchimp list or PayPal button.
 export function providerHandoff(request, form, values, siteOrigin) {
+  return handoffResponse(request, nativeHandoff(form, values), siteOrigin);
+}
+export function nativeHandoff(form, values) {
   const { provider, action, trap } = form.handoff;
-  const fields = Object.fromEntries(form.fields.map((field) => [field.id, values[field.id][0] || '']));
+  const fields = Object.fromEntries(
+    form.handoff.fields.map((key) => {
+      const answers = values[key] || [];
+      return [key, answers.length > 1 ? answers : answers[0] || ''];
+    })
+  );
   if (trap) fields[trap] = '';
+  return { provider, action, fields, method: 'POST' };
+}
+export function handoffResponse(request, handoff, siteOrigin) {
+  const { provider, action, fields, method } = handoff;
   const headers = {
     'Cache-Control': 'no-store',
     'X-Robots-Tag': 'noindex',
@@ -16,8 +28,9 @@ export function providerHandoff(request, form, values, siteOrigin) {
   if (request.headers.get('Origin') === siteOrigin) headers['Access-Control-Allow-Origin'] = siteOrigin;
   const message = 'Continue to ' + provider + ' to finish.';
   if (request.headers.get('Accept')?.includes('application/json')) {
-    return Response.json({ message, handoff: { method: 'POST', action, fields } }, { headers });
+    return Response.json({ message, handoff: { method, action, ...(fields && { fields }) } }, { headers });
   }
+  if (method === 'GET') return new Response(null, { status: 303, headers: { ...headers, Location: action } });
   const nonce = crypto.randomUUID();
   headers['Content-Security-Policy'] =
     "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; script-src 'nonce-" +
@@ -26,7 +39,11 @@ export function providerHandoff(request, form, values, siteOrigin) {
     new URL(action).origin;
   headers['Content-Type'] = 'text/html; charset=utf-8';
   const inputs = Object.entries(fields)
-    .map(([key, value]) => '<input type="hidden" name="' + escape(key) + '" value="' + escape(value) + '">')
+    .flatMap(([key, values]) =>
+      [values]
+        .flat()
+        .map((value) => '<input type="hidden" name="' + escape(key) + '" value="' + escape(value) + '">')
+    )
     .join('');
   const html = `<!doctype html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

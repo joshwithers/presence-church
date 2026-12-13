@@ -1,3 +1,4 @@
+import { configureConnections } from './integrations/connections.mjs';
 import nativeForms from '../src/data/forms.mjs';
 import routes from '../.astro/form-routes.json' with { type: 'json' };
 import { isEmail } from '../worker/form-fields.mjs';
@@ -101,6 +102,8 @@ function materialise(id, row) {
     version: row?.version || 0,
     fields,
     rules: config.rules || [],
+    connections: config.connections || [],
+    connectionPins: config.connectionPins || {},
     owner: row?.owner || null,
     native: Boolean(native),
     inbox: native?.inbox,
@@ -156,9 +159,23 @@ export async function formsFor(env, user) {
     }))
     .sort((a, b) => a.title.localeCompare(b.title));
 }
-export async function saveForm(db, user, prior, data) {
+export async function saveForm(env, user, prior, data) {
   const config = formConfig(data, prior?.native && nativeForms[prior.id]);
   const id = prior?.id ?? crypto.randomUUID();
+  const db = env.DB;
+  config.connections = data.connections === undefined ? prior?.connections || [] : data.connections;
+  const versions =
+    data.connections === undefined
+      ? Object.fromEntries(
+          Object.entries(prior?.connectionPins || {}).map(([key, pin]) => [key, pin.signature])
+        )
+      : data.connectionVersions;
+  config.connectionPins = await configureConnections(
+    env,
+    { ...prior, id, fields: config.fields || prior?.fields },
+    config.connections,
+    versions
+  );
   if (!prior) {
     await db
       .prepare('INSERT INTO forms(id,owner,config,version) VALUES(?,?,?,1)')

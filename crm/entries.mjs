@@ -14,15 +14,20 @@ export async function entryList(db, formId, cursor) {
 }
 export async function entryDetail(db, formId, id) {
   const row = await db
-    .prepare('SELECT id,received,reviewed,answers FROM entries WHERE form_id=? AND id=?')
+    .prepare(
+      `SELECT id,received,reviewed,answers,json_extract(receipt,'$.handoff.provider') AS handoff,
+      json_extract(receipt,'$.testing') AS testing FROM entries WHERE form_id=? AND id=?`
+    )
     .bind(formId, id)
     .first();
   requireThat(row, 404, 'Entry not found.');
   const { results } = await db
     .prepare(
-      `SELECT id,kind,state,detail,attempts,composition_note,accepted,provider_id,
-    json_extract(payload,'$.to') AS recipient,json_extract(payload,'$.cc') AS copies,json_extract(payload,'$.subject') AS subject,
-    COALESCE(prepared_body,json_extract(payload,'$.text')) AS body FROM deliveries WHERE entry_id=? ORDER BY rowid`
+      `WITH jobs AS (SELECT rowid AS sequence,*,CASE WHEN json_valid(payload) THEN payload ELSE '{}' END AS data
+      FROM deliveries WHERE entry_id=?)
+     SELECT id,kind,channel,state,detail,attempts,composition_note,accepted,provider_id,
+    json_extract(data,'$.to') AS recipient,json_extract(data,'$.cc') AS copies,json_extract(data,'$.subject') AS subject,
+    COALESCE(prepared_body,json_extract(data,'$.text')) AS body FROM jobs ORDER BY sequence`
     )
     .bind(id)
     .all();

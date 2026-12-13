@@ -9,6 +9,7 @@ export class Problem extends Error {
 export function requireThat(ok, status, message) {
   if (!ok) throw new Problem(status, message);
 }
+export const testingMode = env => env.FORM_MODE !== 'send';
 export const now = () => Math.floor(Date.now() / 1000);
 const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
 export const token = () => hex(crypto.getRandomValues(new Uint8Array(32)));

@@ -156,6 +156,7 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
         const names = controls.filter(child => ['input','textarea','select'].includes(child.name)).map(child => child.attr.name);
         const expectedFields = (definition.inputFields || definition.fields).filter(field => field.type !== 'section');
         const expectedNames = new Set([...expectedFields.map(field => field.id),'_website']);
+        if (crmOrigin && definition.handoff) expectedNames.add('_submission');
         if (definition.handoff?.trap) expectedNames.add(definition.handoff.trap);
         assert.deepEqual(new Set(names),expectedNames,'Published fields differ from the endpoint on ' + route);
         const widget = controls.find(child => 'data-form-id' in child.attr);
