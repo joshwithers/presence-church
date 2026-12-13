@@ -1,4 +1,5 @@
 ---
+import Play from '@/components/lexington/gerstner/fundations/icons/Play.astro';
 import savedPosts from '@/data/instagram.json';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -20,7 +21,7 @@ const hasReels = posts.some(post => post.embed);
   {posts.length > 0 && <div class="gallery">{posts.map(post =>
     <a href={post.href} data-reel={post.embed} class={post.embed ? 'reel-link' : undefined} aria-label={post.embed ? 'Play video: ' + post.alt : post.caption || post.alt}>
       {typeof post.src === 'string' ? <Image {...sizes} src={post.src} alt={post.alt} /> : <Image {...sizes} src={post.src} alt={post.alt} />}
-      {post.embed && <span class="reel-play" aria-hidden="true"><svg width="19" height="19" viewBox="0 0 20 20" fill="currentColor"><path d="m6 3 11 7-11 7z"/></svg></span>}
+      {post.embed && <span class="reel-play" aria-hidden="true"><Play /></span>}
     </a>)}</div>}
   <a href={profile}>See @{account.username} on Instagram</a>
   {hasReels && <dialog class="reel-dialog" aria-label="Presence Church Instagram video">

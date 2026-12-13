@@ -1,4 +1,5 @@
 ---
+import Arrow from '@/components/lexington/gerstner/fundations/icons/Arrow.astro';
 import definitions from '@/data/forms.json';
 interface Field { id:string; label:string; type:'text'|'email'|'tel'|'date'|'number'|'select'|'checkbox'|'textarea'|'section'; required?:boolean; options?:string[]; help?:string; placeholder?:string; }
 const { name } = Astro.props as { name: keyof typeof definitions };
@@ -23,7 +24,7 @@ const prefix = 'form-' + name;
       </div>;
   })}
   <div hidden><label>Leave this field empty<input name="_website" tabindex="-1" autocomplete="off" /></label></div>
-  <button class="pill dark" type="submit">{label} <span aria-hidden="true">→</span></button>
+  <button class="pill dark" type="submit">{label} <Arrow direction="right" /></button>
   <p class="form-status" role="status" aria-live="polite" tabindex="-1"></p>
 </form>
 <script>

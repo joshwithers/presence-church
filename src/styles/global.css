@@ -26,7 +26,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .nav-actions { gap:1rem; }
 .primary-nav a:hover,.footer a:hover,.article-nav a:hover,.menu-panel a:hover,.campus-shortcuts a:hover { text-decoration:underline; text-underline-offset:.25em; }
 .pill { width:fit-content; min-height:2.75rem; display:inline-flex; justify-content:center; gap:1.2rem; padding:.64rem 1.18rem; border:0; border-radius:999px; font-size:.84rem; font-weight:500; line-height:1.2; text-decoration:none; }
-.pill span { font-size:1.15rem; line-height:1; }
+.direction-arrow { display:inline-block; flex:none; vertical-align:-.12em; }
+.pill svg { font-size:1rem; flex:none; }
 .dark { background:var(--color-primary); color:white; }
 .light { color:var(--color-primary); background:white; }
 .pill:hover { opacity:.85; }
@@ -49,7 +50,7 @@ summary::-webkit-details-marker { display:none; }
 .campus-shortcuts { justify-self:end; }
 .campus-shortcuts>div { display:flex; flex-wrap:wrap; gap:.3rem 1.45rem; }
 .campus-shortcuts a { display:flex; align-items:center; gap:.25rem; font-size:clamp(.9rem,1.45vw,1.4rem); letter-spacing:-.035em; min-height:2.75rem; }
-.campus-shortcuts a span {font-size:.72em;}
+.campus-shortcuts .direction-arrow {font-size:.85em;}
 .campuses { color:white; background:var(--color-primary); padding-block:clamp(3rem,6vw,6rem); }
 .section-intro { display:grid; grid-template-columns:1fr 3fr; align-items:end; gap:1rem; margin-bottom:clamp(2rem,4vw,4rem); }
 .section-intro .meta { padding-bottom:.35rem; }
@@ -63,7 +64,7 @@ summary::-webkit-details-marker { display:none; }
 .campus-tile:hover img,.campus-tile:focus-visible img {filter:grayscale(0);}
 .campus-location {display:flex;align-items:baseline; justify-content:space-between; gap:.5rem;margin-top:.7rem;}
 .campus-location h3 {font-size:clamp(1.6rem,3vw,3.4rem);text-transform:uppercase;line-height:1.08;letter-spacing:-.06em;font-weight:500;}
-.campus-location>span {font-size:1.5rem;}
+.campus-location>.direction-arrow {font-size:1.5rem;align-self:center;}
 .campus-tile p {font-size:.89rem;font-weight:500;margin-top:.35rem;} .campus-tile p span {color:#ccc;font-weight:400;}
 .visit-banner { overflow:hidden; background:#101938; }
 .banner-content {min-height:clamp(22rem,41vw,42rem);padding-block:2rem; display:flex; flex-direction:column; justify-content:space-between;gap:4rem;}
@@ -75,6 +76,8 @@ summary::-webkit-details-marker { display:none; }
 .footer-top nav,.footer-social {display:grid;gap:.45rem;justify-items:start;font-size:.9rem;}
 .footer-social {justify-self:end;}
 .footer-bottom {margin-top:3rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;}
+.developer-credit a {text-decoration:underline;text-underline-offset:.2em;}
+.developer-credit a:is(:hover,:focus-visible) {text-decoration-thickness:2px;}
 .page-head {padding-top:clamp(1.5rem,4vw,4rem);padding-bottom:clamp(1.5rem,3.3vw,3.3rem);}
 .breadcrumbs {display:flex;flex-wrap:wrap;gap:.7rem; margin-bottom:clamp(2rem,4vw,4.6rem);}
 .breadcrumbs a:hover {text-decoration:underline;}

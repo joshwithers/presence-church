@@ -1,4 +1,5 @@
 ---
+import Arrow from '@/components/lexington/gerstner/fundations/icons/Arrow.astro';
 import { getEntry } from 'astro:content';
 const { id } = Astro.props as { id: string };
 const campus = await getEntry('locations', id);
@@ -7,5 +8,5 @@ const { email, telephone, profiles } = campus.data;
 ---
 <p><a href={'mailto:' + email}>{email}</a>{telephone && <> · <a href={'tel:' + telephone.replaceAll(' ', '')}>{telephone}</a></>}</p>
 {profiles.length > 0 && <nav class="campus-directory" aria-label={campus.data.name + ' social accounts'}>
-  {profiles.map(({name,url}) => <a href={url}>{name} <span aria-hidden="true">↗</span></a>)}
+  {profiles.map(({name,url}) => <a href={url}>{name} <Arrow /></a>)}
 </nav>}

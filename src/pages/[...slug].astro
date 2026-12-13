@@ -1,9 +1,11 @@
 ---
+import Arrow from '@/components/lexington/gerstner/fundations/icons/Arrow.astro';
 import { render } from 'astro:content';
 import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
 import Header from '@/components/lexington/gerstner/sections/visit/Header.astro';
 import Questions from '@/components/lexington/gerstner/sections/admissions/Questions.astro';
+import Visit from '@/components/lexington/gerstner/sections/about/Visit.astro';
 import { churchSchema, directions, sections } from '@/lib/site';
 import { allEntries, nameOf, pathOf } from '@/lib/entries';
 import { photo } from '@/lib/photos';
@@ -65,16 +67,17 @@ const eventDate = event && new Intl.DateTimeFormat('en-AU', { dateStyle:'full', 
   .format(new Date(event.data.startsOn + 'T12:00:00Z'));
 ---
 <Base {path} {localCampus} title={campus ? title + ' campus' : title} description={entry.data.description} graph={campus ? [churchSchema(campus)] : []} {ancestors} compact={entry.collection === 'links'}>
-  {entry.collection === 'links' && localCampus ? <Questions campus={localCampus} {entry}>
-    <Content {components} />
-  </Questions> : <>
+  {entry.collection === 'links' && localCampus ? <>
+    <Questions campus={localCampus} {entry}><Content {components} /></Questions>
+    <Visit />
+  </> : <>
   <Header {title} {section} {ancestors} location={!!campus}>{event && <EventCampus event={event} />}</Header>
   {campus && <section class="shell campus-visit" aria-label="Plan your visit">
     <div class="visit-facts"><p class="meta">{campus.data.region}</p><h2>Sunday service{campus.id === 'goldcoast' ? 's' : ''}</h2>
       <p class="service-time">{campus.data.sunday}</p>
       <address>{campus.data.street}<br/>{campus.data.locality}{campus.data.country==='AU' && ', '+campus.data.state+' '+campus.data.postcode}</address>
-      <a class="pill light" href={directions(campus)}>Get directions <span aria-hidden="true">↗</span></a>
-      {campus.id === 'goldcoast' && <a class="season-link" href="#coming-up-on-the-gold-coast">Events and service updates ↓</a>}
+      <a class="pill light" href={directions(campus)}>Get directions <Arrow /></a>
+      {campus.id === 'goldcoast' && <a class="season-link" href="#coming-up-on-the-gold-coast">Events and service updates <Arrow direction="down" /></a>}
     </div><Image src={photo(campus.data.photo).src} alt={campus.data.photoAlt} widths={[480,900,1200]} sizes="(min-width: 768px) 52vw, 100vw" loading="eager" />
   </section>}
   <div class="shell reading-grid">

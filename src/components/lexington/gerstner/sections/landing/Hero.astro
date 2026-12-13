@@ -1,4 +1,5 @@
 ---
+import Arrow from '@/components/lexington/gerstner/fundations/icons/Arrow.astro';
 import Wrapper from '../../fundations/containers/Wrapper.astro';
 import Text from '../../fundations/elements/Text.astro';
 import BrandedImage from '../../fundations/elements/BrandedImage.astro';
@@ -11,13 +12,13 @@ const strip = ['hands-raised','coastline','guitar'].map(photo);
   <Wrapper variant="standard" class="home-poster">
     <div class="poster-heading">
       <div class="poster-meta"><span class="meta">Welcome to</span><span class="meta">Australia &amp; Philippines</span></div>
-      <div class="masthead-lockup"><Text tag="h1" id="welcome" variant="display4XL" class="poster-word">Presence<span class="sr-only"> Church</span></Text><a class="poster-marker" href="#locations" aria-label="Explore our locations"><svg width="40" height="40" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 5 26 26M7 26h19V7" stroke="currentColor" stroke-width="3"/></svg></a></div>
+      <div class="masthead-lockup"><Text tag="h1" id="welcome" variant="display4XL" class="poster-word">Presence<span class="sr-only"> Church</span></Text><a class="poster-marker" href="#locations" aria-label="Explore our locations"><Arrow direction="down-right" /></a></div>
     </div>
     <div class="poster-strip">
       {strip.map((image,index) => <BrandedImage src={image.src} alt={image.alt} width={Math.min(1200,image.src.width)} height={image.src.height} loading="eager" fetchpriority={index===0?'high':undefined} sizes={index===0?'(max-width: 600px) 48vw, 46vw':'26vw'} pattern={[4,3,5][index]} class={'strip-photo photo-'+index} />)}
     </div>
     <div class="poster-caption"><Text tag="p" variant="textLG" class="poster-intro">A growing community with a passion for God’s presence.</Text>
-      <div class="campus-shortcuts"><span class="meta">Choose your location</span><div>{campuses.map(c => <a href={'/'+c.id}>{c.data.name}<span aria-hidden="true">↗</span></a>)}</div></div>
+      <div class="campus-shortcuts"><span class="meta">Choose your location</span><div>{campuses.map(c => <a href={'/'+c.id}>{c.data.name}<Arrow /></a>)}</div></div>
     </div>
   </Wrapper>
 </section>
