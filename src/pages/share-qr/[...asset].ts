@@ -31,7 +31,7 @@ export const GET: APIRoute = async ({props}) => {
   }).join('');
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + pixels + '" height="' + pixels +
     '" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges">' +
-    '<rect width="100%" height="100%" fill="white"/><path d="' + path + '"/></svg>';
+    '<path d="' + path + '"/></svg>';
   if (props.format === 'svg') return new Response(svg, {headers: {'Content-Type': 'image/svg+xml'}});
   const png = await sharp(Buffer.from(svg)).png({palette: true, colours: 2}).toBuffer();
   return new Response(new Uint8Array(png), {headers: {'Content-Type': 'image/png'}});
