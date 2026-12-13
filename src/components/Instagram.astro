@@ -9,16 +9,18 @@ type Post = { href: string; alt: string } & ({ src: ImageMetadata } | { src: str
 const { campus } = Astro.props;
 const account = accounts[campus];
 const token = process.env[account.secret];
-const thumbnails = import.meta.glob<ImageMetadata>('../assets/instagram/*/*.webp', { eager: true, import: 'default' });
-const posts: Post[] = token ? await fetchInstagram(account, token) : savedPosts[campus].map(({ href, alt }) => {
+const snapshots = import.meta.glob<{ href: string; alt: string }[]>('../assets/instagram/cache/*/posts.json', { eager: true, import: 'default' });
+const thumbnails = import.meta.glob<ImageMetadata>('../assets/instagram/{*,cache/*}/*.webp', { eager: true, import: 'default' });
+const cached = snapshots[`../assets/instagram/cache/${account.username}/posts.json`];
+const folder = cached ? 'cache/' + account.username : campus;
+const posts: Post[] = token ? await fetchInstagram(account, token) : (cached ?? savedPosts[campus]).map(({ href, alt }) => {
   const shortcode = new URL(href).pathname.split('/')[2];
-  const src = thumbnails[`../assets/instagram/${campus}/${shortcode}.webp`];
+  const src = thumbnails[`../assets/instagram/${folder}/${shortcode}.webp`];
   if (!src) throw new Error('Missing campus Instagram thumbnail for ' + href);
   return { href, alt, src };
 });
 ---
 {posts.length > 0 && <div class="instagram-feed">
-  {campus !== 'goldcoast' && <h2>On Instagram</h2>}
   <div class="gallery">
     {posts.map(({ href, ...image }) => <a href={href}>
       <Image {...image} width={480} height={480} widths={[240, 480]}

@@ -1,11 +1,13 @@
 import { siteOrigin } from './site.config.mjs';
 import { defineConfig, fontProviders } from 'astro/config';
 import { imageHosts } from './src/lib/instagram-feed.mjs';
+import { fileURLToPath } from 'node:url';
+import { instagramBuild } from './scripts/instagram-build.mjs';
 import mdx from '@astrojs/mdx';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  integrations: [mdx()],
+  integrations: [mdx(), instagramBuild(fileURLToPath(new URL('./src/assets/instagram/', import.meta.url)))],
   fonts: [{
     name: 'Westmount',
     cssVariable: '--font-wordmark',

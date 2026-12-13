@@ -58,7 +58,7 @@ const event = entry.collection === 'events' ? entry : undefined;
 const title = nameOf(entry);
 const section = entry.collection === 'locations' ? 'Locations' : entry.collection === 'events' ? 'Events' : entry.collection === 'links' ? 'Campus links' : entry.data.group;
 const { Content, headings } = await render(entry);
-const components = { ChurchForm, Photo, Newsletter, Gallery, Disc, YouTube, PayPal, Instagram, EventLink, EventList, CampusCalendar, CollectionList, CampusContact };
+const components = { ChurchForm, Photo, Newsletter, Gallery, Disc, YouTube, PayPal, Instagram, Arrow, EventLink, EventList, CampusCalendar, CollectionList, CampusContact };
 const outline = event ? [] : headings.filter(h => h.depth === 2).slice(0,7);
 const related = ancestors.length ? [...ancestors].reverse().map(({label,href}) => [label,href])
   : (await getSections(await getCampuses())).find(s => s.title === section)?.links.filter(l => l[1] !== path).slice(0,4)

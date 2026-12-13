@@ -9,10 +9,14 @@ export const imageHosts = ['**.cdninstagram.com', '**.fbcdn.net', 'lookaside.ins
 const graph = 'https://graph.instagram.com/v27.0/';
 const mediaFields = 'id,caption,media_type,media_url,thumbnail_url,permalink,children{media_type,media_url,thumbnail_url}';
 
-function imageUrl(item) {
-  const url = URL.parse(item?.media_type === 'VIDEO' ? item.thumbnail_url : item?.media_url);
+export function instagramImageUrl(value) {
+  const url = URL.parse(value);
   if (!url || url.protocol !== 'https:' || url.username || url.password || url.port) return;
   if (imageHosts.some(host => host.startsWith('**.') ? url.hostname.endsWith(host.slice(2)) : url.hostname === host)) return url.href;
+}
+
+function imageUrl(item) {
+  return instagramImageUrl(item?.media_type === 'VIDEO' ? item.thumbnail_url : item?.media_url);
 }
 
 function galleryPost(item, username) {

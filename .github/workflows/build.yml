@@ -15,6 +15,11 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: src/assets/instagram/cache
+          key: campus-instagram-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: campus-instagram-v1-
       - run: npm run check
       - run: npm run build
         env:

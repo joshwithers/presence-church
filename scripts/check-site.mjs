@@ -48,8 +48,15 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
   const nodes = elements(parse(await readFile(path.join(root, file), 'utf8')));
   const account = accounts[route.slice(1)];
   if (account) {
+    const heading = nodes.find(n => n.name === 'h2' && n.attr.id === 'on-instagram');
+    const profileLink = heading && elements({ childNodes: heading.children }).find(n => n.name === 'a');
+    assert.equal(profileLink?.attr.href, 'https://www.instagram.com/' + account.username + '/', route + ' Instagram heading');
+    assert(elements({ childNodes: profileLink.children }).some(n => n.name === 'svg' && n.attr['aria-hidden'] === 'true'));
     const feed = nodes.find(n => n.attr.class?.split(/\s+/).includes('instagram-feed'));
-    if (!process.env[account.secret]) assert(feed, route + ' needs its saved Instagram gallery');
+    if (!feed && !process.env[account.secret]) {
+      const cached = await readFile(path.join('src/assets/instagram/cache', account.username, 'posts.json'), 'utf8');
+      assert.deepEqual(JSON.parse(cached), [], route + ' needs its saved Instagram gallery');
+    }
     if (feed) {
       const gallery = elements({ childNodes: feed.children });
       assert(!gallery.some(n => ['iframe', 'script', 'dialog', 'button', 'video'].includes(n.name)), route + ' must use static Instagram links');

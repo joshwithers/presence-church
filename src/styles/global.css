@@ -28,7 +28,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .primary-nav { gap:clamp(1.25rem,3.4vw,4rem); font-size:.89rem; font-weight:500; }
 .nav-actions { gap:1rem; }
 .visit-link { white-space:nowrap; }
-.primary-nav a:hover,.footer a:hover,.article-nav a:hover,.menu-panel a:hover,.campus-shortcuts a:hover { text-decoration:underline; text-underline-offset:.25em; }
+.primary-nav a:hover,.footer a:not(.brand):hover,.article-nav a:hover,.menu-panel a:hover,.campus-shortcuts a:hover { text-decoration:underline; text-underline-offset:.25em; }
 .pill { width:fit-content; min-height:2.75rem; display:inline-flex; justify-content:center; gap:1.2rem; padding:.64rem 1.18rem; border:0; border-radius:999px; font-size:.84rem; font-weight:500; line-height:1.2; text-decoration:none; }
 .direction-arrow { display:inline-block; flex:none; vertical-align:-.12em; }
 .pill svg { font-size:1rem; flex:none; }
@@ -108,6 +108,7 @@ summary::-webkit-details-marker { display:none; }
 .prose :where(p,ul,ol,form,fieldset,.gallery,.article-photo,details,table,iframe,video) {margin-top:1.15rem;}
 .prose :where(h2,h3) {font-weight:500;letter-spacing:-.04em;line-height:1.08;text-wrap:pretty;}
 .prose h2 {font-size:clamp(1.8rem,3.3vw,3.6rem); margin-top:2.9rem;}
+.prose h2 .direction-arrow {margin-inline-start:.2em;}
 .prose h3 {font-size:clamp(1.3rem,2.3vw,2.15rem); margin-top:1.9rem;}
 .prose strong {font-weight:700;}
 .prose a:not(.pill) {text-decoration:underline;text-underline-offset:.17em;text-decoration-thickness:1px;}
