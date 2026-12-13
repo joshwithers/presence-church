@@ -86,11 +86,15 @@ test('global prayer and praise forms require a valid location and keep prayer-ne
     body.set('location','Unknown place');
     assert.equal((await submit(id,body,env)).status,422);
     body.delete('share-with-prayer-network');
-    body.set('location','Philippines');
-    assert.equal((await submit(id,body,env)).status,200);
-    assert.equal(sent[0].to, inboxes.pastoral);
-    assert.match(sent[0].text,/Which location do you attend\?\nPhilippines/);
-    assert.equal(sent[0].cc, undefined);
+    assert(routes[id].locationOptions.length > 1);
+    for (const location of routes[id].locationOptions) {
+      body.set('location', location);
+      assert.equal((await submit(id,body,env)).status,200);
+      const message = sent.at(-1);
+      assert.equal(message.to, inboxes.pastoral);
+      assert(message.text.includes('Which location do you attend?\n' + location));
+      assert.equal(message.cc, undefined);
+    }
   }
 });
 test('required acknowledgements, optional sharing, choices and escaping are preserved', async () => {
