@@ -1,69 +1,28 @@
 ---
-import Play from '@/components/lexington/gerstner/fundations/icons/Play.astro';
-import savedPosts from '@/data/instagram.json';
 import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
-import { photo } from '@/lib/photos';
+import savedPosts from '@/data/instagram.json';
 import { accounts, fetchInstagram } from '@/lib/instagram-feed.mjs';
-type Props = { campus: keyof typeof accounts; username?: never } | { username: string; campus?: never };
-const { campus, username } = Astro.props;
-const account = campus ? accounts[campus] : undefined;
-const handle = account?.username ?? username;
-if (!handle || !/^[a-z0-9._]{1,30}$/i.test(handle)) throw new Error('Provide a campus Instagram username.');
-const token = account && process.env[account.secret];
-interface Post { src: ImageMetadata | string; alt: string; caption: string; href: string; embed?: string; }
-const posts: Post[] = token && account ? await fetchInstagram(account, token) : campus === 'goldcoast'
-  ? savedPosts.map(post => ({ ...post, ...photo(post.photo) })) : [];
-const profile = 'https://www.instagram.com/' + handle + '/';
-const PostContainer = token ? 'div' : 'details';
-const sizes = { width: 480, height: 480, widths: [240,480] as number[], sizes: '(min-width: 768px) 220px, 45vw', fit: 'cover', format: 'webp', loading: 'lazy' } as const;
-const hasReels = posts.some(post => post.embed);
+
+interface Props { campus: keyof typeof accounts }
+type Post = { href: string; alt: string } & ({ src: ImageMetadata } | { src: string });
+const { campus } = Astro.props;
+const account = accounts[campus];
+const token = process.env[account.secret];
+const thumbnails = import.meta.glob<ImageMetadata>('../assets/instagram/*/*.webp', { eager: true, import: 'default' });
+const posts: Post[] = token ? await fetchInstagram(account, token) : savedPosts[campus].map(({ href, alt }) => {
+  const shortcode = new URL(href).pathname.split('/')[2];
+  const src = thumbnails[`../assets/instagram/${campus}/${shortcode}.webp`];
+  if (!src) throw new Error('Missing campus Instagram thumbnail for ' + href);
+  return { href, alt, src };
+});
 ---
-<div class="instagram-feed">
+{posts.length > 0 && <div class="instagram-feed">
   {campus !== 'goldcoast' && <h2>On Instagram</h2>}
-  {!token && <div class="instagram-profile">
-    <iframe src={profile + 'embed/'} title={'Recent Instagram posts from @' + handle}
-      loading="lazy" width="540" height="600"></iframe>
-  </div>}
-  <a href={profile}>See @{handle} on Instagram</a>
-  {posts.length > 0 && <PostContainer>
-    {!token && <summary>Earlier Gold Coast posts</summary>}
-    <div class="gallery">{posts.map(post =>
-    <a href={post.href} data-reel={post.embed} class={post.embed ? 'reel-link' : undefined} aria-label={post.embed ? 'Play video: ' + post.alt : post.caption || post.alt}>
-      {typeof post.src === 'string' ? <Image {...sizes} src={post.src} alt={post.alt} /> : <Image {...sizes} src={post.src} alt={post.alt} />}
-      {post.embed && <span class="reel-play" aria-hidden="true"><Play /></span>}
-    </a>)}</div>
-  </PostContainer>}
-  {hasReels && <dialog class="reel-dialog" aria-label="Presence Church Instagram video">
-    <form method="dialog"><button class="pill dark" autofocus>Close video</button></form>
-    <div class="reel-player"></div>
-    <a class="reel-original">Watch on Instagram</a>
-  </dialog>}
-</div>
-<style>
-  .instagram-profile { max-width: 540px; container-type: inline-size; }
-  /* Instagram lays out six thumbnails in two rows beneath the profile header. */
-  .instagram-profile iframe { display: block; width: 100%; height: calc(67cqi + 15rem); border: 0; }
-</style>
-<script>
-  for (const feed of document.querySelectorAll('.instagram-feed')) {
-    const dialog = feed.querySelector<HTMLDialogElement>('.reel-dialog');
-    if (!dialog || typeof dialog.showModal !== 'function') continue;
-    const player = dialog.querySelector<HTMLElement>('.reel-player')!;
-    const original = dialog.querySelector<HTMLAnchorElement>('.reel-original')!;
-    feed.querySelectorAll<HTMLAnchorElement>('a[data-reel]').forEach(link => {
-      link.addEventListener('click', event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        const frame = document.createElement('iframe');
-        frame.title = link.getAttribute('aria-label') || 'Presence Church video';
-        frame.src = link.dataset.reel!;
-        frame.allow = 'fullscreen; encrypted-media';
-        player.replaceChildren(frame);
-        original.href = link.href;
-        dialog.showModal();
-      });
-    });
-    dialog.addEventListener('close', () => player.replaceChildren());
-  }
-</script>
+  <div class="gallery">
+    {posts.map(({ href, ...image }) => <a href={href}>
+      <Image {...image} width={480} height={480} widths={[240, 480]}
+        sizes="(min-width: 768px) 220px, 45vw" fit="cover" format="webp" loading="lazy" />
+    </a>)}
+  </div>
+</div>}

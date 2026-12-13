@@ -16,8 +16,8 @@ test('refreshes only the authorised campus and keeps separate photo, video and a
     return Response.json(calls.length === 1 ? {data:[{username:account.username,user_id:'12345'}]} : {data:items});
   });
   assert.deepEqual(calls,['/v27.0/me','/v27.0/12345/media']);
-  assert.equal(posts.length,3);assert.equal(posts[1].embed,'https://www.instagram.com/reel/second/embed/');
-  assert(posts.every(p=>p.src===myImage));assert(!posts[0].embed);assert(!posts[2].embed);
+  assert.deepEqual(posts.map(p=>p.href), ['https://www.instagram.com/p/first/', 'https://www.instagram.com/reel/second/', 'https://www.instagram.com/p/third/']);
+  assert(posts.every(p=>p.src===myImage));
 });
 test('invalid tokens and swapped campus accounts fail the build without publishing a replacement feed', async()=>{
   await assert.rejects(fetchInstagram(accounts.goldcoast,'example',async()=>new Response(null,{status:401})),/HTTP 401/);

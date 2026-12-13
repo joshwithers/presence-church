@@ -4,6 +4,7 @@ import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'parse5';
 import { shareQrPath } from '../src/lib/share.mjs';
+import { accounts } from '../src/lib/instagram-feed.mjs';
 
 const root = path.resolve('dist');
 import { siteOrigin as origin } from '../site.config.mjs';
@@ -45,6 +46,27 @@ await inventory(root);
 for (const file of [...files].filter(f => f.endsWith('.html'))) {
   const route = file === '/index.html' ? '/' : file.slice(0, -5);
   const nodes = elements(parse(await readFile(path.join(root, file), 'utf8')));
+  const account = accounts[route.slice(1)];
+  if (account) {
+    const feed = nodes.find(n => n.attr.class?.split(/\s+/).includes('instagram-feed'));
+    if (!process.env[account.secret]) assert(feed, route + ' needs its saved Instagram gallery');
+    if (feed) {
+      const gallery = elements({ childNodes: feed.children });
+      assert(!gallery.some(n => ['iframe', 'script', 'dialog', 'button', 'video'].includes(n.name)), route + ' must use static Instagram links');
+      const links = gallery.filter(n => n.name === 'a');
+      assert(links.length && links.length === gallery.filter(n => n.name === 'img').length);
+      for (const link of links) {
+        assert.match(link.attr.href, /^https:\/\/www\.instagram\.com\/(?:p|reel|tv)\/[\w-]+\/$/);
+        const images = elements({ childNodes: link.children }).filter(n => n.name === 'img');
+        assert.equal(images.length, 1, link.attr.href);
+        assert(images[0].attr.alt?.trim(), link.attr.href);
+        assert.equal(new URL(images[0].attr.src, origin).origin, origin, link.attr.href);
+        for (const candidate of images[0].attr.srcset.split(',')) {
+          assert.equal(new URL(candidate.trim().split(/\s+/)[0], origin).origin, origin, link.attr.href);
+        }
+      }
+    }
+  }
   const navLinks = label => {
     const nav = nodes.find(n => n.name === 'nav' && n.attr['aria-label'] === label);
     assert(nav, route + ' is missing its ' + label + ' navigation');

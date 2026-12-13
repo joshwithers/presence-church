@@ -20,6 +20,7 @@ jobs:
         env:
           INSTAGRAM_GOLDCOAST_TOKEN: ${{ secrets.INSTAGRAM_GOLDCOAST_TOKEN }}
           INSTAGRAM_TOOWOOMBA_TOKEN: ${{ secrets.INSTAGRAM_TOOWOOMBA_TOKEN }}
+          INSTAGRAM_PHILIPPINES_TOKEN: ${{ secrets.INSTAGRAM_PHILIPPINES_TOKEN }}
       - run: npm test
       - run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-check"
       - run: npx wrangler deploy --config wrangler.production.jsonc --dry-run --outdir "$RUNNER_TEMP/production-check"

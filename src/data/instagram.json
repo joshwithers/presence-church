@@ -1,66 +1,80 @@
-[
-  {
-    "photo": "worship-team",
-    "href": "https://www.instagram.com/p/DXjDyJCkZM3/",
-    "caption": "We can’t wait to see you tomorrow! 🙌\n\n9:30 AM Service\n5:30 PM Worship Night\n\nCome as you are,  there’s a place for you!"
-  },
-  {
-    "photo": "sunday-service",
-    "href": "https://www.instagram.com/p/DXSepl4k3Xg/",
-    "caption": "Join us today for a powerful time in God’s presence! \n\nWe have services at 9:30 AM and 5:30 PM. \n\nCome with an open heart and expectation. ❤️🙌🏼"
-  },
-  {
-    "photo": "preaching",
-    "href": "https://www.instagram.com/p/DW_Sw4GETOX/",
-    "caption": "Moments from last Sunday 🤍\n\nA beautiful reminder that church is more than a place, it’s family, faith, and love.\n\nJoin us tomorrow (Sunday) for service at 9:30am and 5:30pm. 🙏🏼"
-  },
-  {
-    "photo": "worshippers",
-    "href": "https://www.instagram.com/p/DWnwlpXkUIp/",
-    "caption": "Join us this Easter weekend as we gather to remember the sacrifice of Jesus and celebrate the power of His resurrection ✨✝️\n\n📍 Good Friday Service (Tomorrow) at 9:00 AM\n\n📍 Easter Sunday Service (Sunday) at 9:30 AM\n\n📍 Easter United (Sunday) at 2:30"
-  },
-  {
-    "photo": "singing",
-    "href": "https://www.instagram.com/reel/DWdUD69kQhW/",
-    "embed": "https://www.instagram.com/reel/DWdUD69kQhW/embed/",
-    "caption": "Worship at Presence Church"
-  },
-  {
-    "photo": "scripture",
-    "href": "https://www.instagram.com/p/DWTXlO8kWPE/",
-    "caption": "Recap from Sunday:  God moved powerfully 🙌🔥"
-  },
-  {
-    "photo": "preached-word",
-    "href": "https://www.instagram.com/p/DWInBUYEfyW/",
-    "caption": "Last week was powerful, we saw the Holy Spirit move in such a special way! 🔥🙌🏼\n\nTomorrow, we’re expecting even more.\nCome and be part of what God is doing!\n\n👉🏻Services: 9:30am & 5:30pm"
-  },
-  {
-    "photo": "church-family",
-    "href": "https://www.instagram.com/reel/DV5VkSXEbJH/",
-    "embed": "https://www.instagram.com/reel/DV5VkSXEbJH/embed/",
-    "caption": "The church community"
-  },
-  {
-    "photo": "guitar",
-    "href": "https://www.instagram.com/p/DV2zXGTEYDU/",
-    "caption": "We can’t wait to see you Sunday at either our 9:30am or 5:30pm services."
-  },
-  {
-    "photo": "night-service",
-    "href": "https://www.instagram.com/reel/DVnBWI0keBX/",
-    "embed": "https://www.instagram.com/reel/DVnBWI0keBX/embed/",
-    "caption": "A service at Presence Church"
-  },
-  {
-    "photo": "speaker",
-    "href": "https://www.instagram.com/reel/DVaCVL7ETEk/",
-    "embed": "https://www.instagram.com/reel/DVaCVL7ETEk/embed/",
-    "caption": "A speaker at Presence Church"
-  },
-  {
-    "photo": "hands-raised",
-    "href": "https://www.instagram.com/p/DVPvevACUKP/",
-    "caption": "Still thinking about last Sunday 💛\nGod moved in such a beautiful way!\n\nDon’t miss what He has prepared for this week.\nJoin us this Sunday at 9:30AM & 5:30PM.\n\nSee you there! 🙌"
-  }
-]
+{
+  "goldcoast": [
+    {
+      "href": "https://www.instagram.com/p/DgTOPAnE_2w/",
+      "alt": "“This is the day that the Lord has made; let us rejoice and be glad in it.” Psalm 118:24"
+    },
+    {
+      "href": "https://www.instagram.com/p/Df6xp2KlPKE/",
+      "alt": "Last Sunday was all about new beginnings! We celebrated baptisms and witnessed beautiful declarations of faith in Jesus."
+    },
+    {
+      "href": "https://www.instagram.com/p/DfnzT7jGTew/",
+      "alt": "We would love to see you this Sunday at Presence Church!"
+    },
+    {
+      "href": "https://www.instagram.com/p/Dev1fQxFM1Y/",
+      "alt": "Sundays are better together⛪️🙏🏼"
+    },
+    {
+      "href": "https://www.instagram.com/p/DeBGovbFFor/",
+      "alt": "Tomorrow is church day! 🙌🏼✨"
+    },
+    {
+      "href": "https://www.instagram.com/p/DdKoW4xE019/",
+      "alt": "Last Sunday, we had the joy of celebrating Father’s Day together! 🤍"
+    }
+  ],
+  "toowoomba": [
+    {
+      "href": "https://www.instagram.com/p/Dc5lWdgx0W9/",
+      "alt": "What a beautiful morning with Presence Women! 🌸"
+    },
+    {
+      "href": "https://www.instagram.com/p/DcfLYm6x2rh/",
+      "alt": "This Sunday is going to be special! 🙌"
+    },
+    {
+      "href": "https://www.instagram.com/p/DbHZ6QHTwgw/",
+      "alt": "Jesus changes lives."
+    },
+    {
+      "href": "https://www.instagram.com/p/Da6vvOrRTbk/",
+      "alt": "Tomorrow, join us for Neighbourhood Sunday! ☕🤍"
+    },
+    {
+      "href": "https://www.instagram.com/p/DaxFmcuRxU2/",
+      "alt": "Something special is happening."
+    },
+    {
+      "href": "https://www.instagram.com/p/DanSbTMBzo3/",
+      "alt": "There are moments that remind us just how connected the family of God really is."
+    }
+  ],
+  "philippines": [
+    {
+      "href": "https://www.instagram.com/p/Dg3ks5pqqUq/",
+      "alt": "Presence Kalinga is always our favorite part of the week! 💛"
+    },
+    {
+      "href": "https://www.instagram.com/p/Dg2isdLKG9C/",
+      "alt": "Look at what the Lord has done!"
+    },
+    {
+      "href": "https://www.instagram.com/p/Dg2AfVAK8OB/",
+      "alt": "Praise God!"
+    },
+    {
+      "href": "https://www.instagram.com/p/Dgyshi3KrCo/",
+      "alt": "What A Year!"
+    },
+    {
+      "href": "https://www.instagram.com/p/Dgv3yasxWx9/",
+      "alt": "BLESSED CHRISTmas!"
+    },
+    {
+      "href": "https://www.instagram.com/p/DguxkDMzntU/",
+      "alt": "PRESENCE YOUTH"
+    }
+  ]
+}

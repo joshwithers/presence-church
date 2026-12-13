@@ -39,14 +39,14 @@ You can paste this instruction into your agent:
 
 ## 5 · Agent connects Instagram
 
-- [ ] Check the Gold Coast, Toowoomba and Philippines profile embeds in a logged-out browser and open a thumbnail from each. Instagram serves the recent posts directly. Each account must be public and allow embeds. The Philippines campus uses [@presence_church_philippines](https://www.instagram.com/presence_church_philippines/).
+- [ ] Open Gold Coast, Toowoomba and the Philippines in a logged-out browser. On each page, select a gallery image and check it opens the matching post on the campus’s Instagram account. The site serves the saved thumbnails directly. They work without Instagram credentials and stay the same until someone updates and publishes them. [Manual update instructions](README.md)
 
-### Optional build-time gallery
+### Optional daily refresh
 
-Follow the steps below if Presence wants to host its own thumbnails and refresh them on a schedule. The default profile embeds work independently of these settings.
+Connect each campus that wants automatic updates. The build fetches recent posts for connected accounts and uses the saved gallery for the other campuses. Visitors see the same linked images in either case.
 
 - [ ] Use a church-owned Meta app with **Instagram API with Instagram Login**. Each participating campus needs its own Business or Creator account. Request the read permission `instagram_business_basic`, authorise each account and obtain its long-lived user access token. In the Meta app dashboard, open Instagram → API setup with Instagram business login → Generate token for the campus. Dashboard tokens are valid for 60 days. Follow Meta’s access-level and app-review requirements for the accounts the app serves. [Meta setup](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started)
-- [ ] Add `INSTAGRAM_GOLDCOAST_TOKEN` for `@presencechurchau` and `INSTAGRAM_TOOWOOMBA_TOKEN` for `@presencetoowoomba` as **Workers Builds secrets**. GitHub Actions accepts repository secrets of the same names for its demo build. Add each campus when it is ready. The next successful build fetches up to twelve recent posts and publishes local thumbnails. A configured account that fails authentication stops that release and the previous deployed site continues serving.
+- [ ] Set the appropriate **Workers Builds secrets** for each participating campus. Gold Coast uses `INSTAGRAM_GOLDCOAST_TOKEN` for `@presencechurchau`, Toowoomba uses `INSTAGRAM_TOOWOOMBA_TOKEN` for `@presencetoowoomba`, and the Philippines uses `INSTAGRAM_PHILIPPINES_TOKEN` for `@presence_church_philippines`. GitHub Actions accepts repository secrets with the same names for its demo build. The next successful build fetches up to twelve recent posts per connected account and publishes local thumbnails. If authentication fails, the previous deployment continues serving.
 - [ ] To refresh daily, create a Cloudflare Workers Builds deploy hook for the production branch. Store its URL as the GitHub Actions secret `PRESENCE_DEPLOY_HOOK`, then set the repository variable `INSTAGRAM_DAILY_REFRESH=true`. Run **Daily Instagram rebuild** manually once. Follow the build ID into Cloudflare, check it actually deployed and compare the campus gallery with its Instagram account. The scheduled run requests a rebuild at about 4:23 am Queensland time. [Cloudflare deploy hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)
 - [ ] Assign a token owner and record the expiry dates. Refresh or reauthorise before expiry and replace the build secrets. The daily rebuild does not renew credentials. [Meta token refresh](https://developers.facebook.com/docs/instagram-platform/reference/refresh_access_token/)
 

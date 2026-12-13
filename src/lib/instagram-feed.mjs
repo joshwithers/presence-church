@@ -2,6 +2,7 @@
 export const accounts = {
   goldcoast: { username: 'presencechurchau', secret: 'INSTAGRAM_GOLDCOAST_TOKEN' },
   toowoomba: { username: 'presencetoowoomba', secret: 'INSTAGRAM_TOOWOOMBA_TOKEN' },
+  philippines: { username: 'presence_church_philippines', secret: 'INSTAGRAM_PHILIPPINES_TOKEN' },
 };
 
 export const imageHosts = ['**.cdninstagram.com', '**.fbcdn.net', 'lookaside.instagram.com', 'lookaside.fbsbx.com'];
@@ -20,12 +21,11 @@ function galleryPost(item, username) {
   const parts = link.pathname.match(/^\/(?:[\w.]+\/)?(reel|p|tv)\/([\w-]+)\/?$/);
   if (!parts) return;
   const href = 'https://www.instagram.com/' + parts[1] + '/' + parts[2] + '/';
-  const isVideo = item.media_type === 'VIDEO';
   const firstChild = item.media_type === 'CAROUSEL_ALBUM' && item.children?.data?.[0];
   const src = imageUrl(firstChild) ?? imageUrl(item);
   if (!src) return;
   const caption = item.caption?.trim() || 'Instagram post from @' + username;
-  return { src, alt: caption, caption, href, embed: isVideo ? href + 'embed/' : undefined };
+  return { src, alt: caption, href };
 }
 
 export async function fetchInstagram(account, token, fetcher = fetch) {
