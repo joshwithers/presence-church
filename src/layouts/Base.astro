@@ -4,20 +4,21 @@ import '../styles/global.css';
 import Fonts from '@/components/lexington/gerstner/fundations/head/Fonts.astro';
 import Nav from '@/components/Nav.astro';
 import Brand from '@/components/Brand.astro';
-import DeveloperCredit from '@/components/DeveloperCredit.astro';
 import PageShare from '@/components/PageShare.astro';
-import { prayerLinks, siteOrigin, social, type Campus } from '@/lib/site';
+import { getCampuses, prayerLinks, siteOrigin, social, type Campus } from '@/lib/site';
+import { pathOf } from '@/lib/entries';
 import { pageImageCandidates } from '@/lib/social-images';
 import { imageFields, selectImage } from '../../worker/social-image.mjs';
 interface Props { compact?: boolean; localCampus?: Campus; ancestors?: {label:string;href:string}[]; title: string; description: string; path?: string; graph?: { '@type': string; '@id': string; }[]; }
 const {title, description, path = Astro.url.pathname, graph = [], ancestors = [], localCampus, compact = false} = Astro.props;
+const campuses = await getCampuses();
 const footerSocial = localCampus?.data.profiles.length
   ? localCampus.data.profiles.map(p => [p.name,p.url]) : social;
 const canonical = new URL(path, siteOrigin).href;
 const content = await Astro.slots.render('default');
 const candidates = pageImageCandidates(content, canonical);
 const image = selectImage(candidates);
-const fullTitle = path === '/' ? 'Presence Church | Gold Coast, Toowoomba & Philippines' : title + ' | Presence Church';
+const fullTitle = path === '/' ? title + ' | ' + new Intl.ListFormat('en-AU', {style:'short'}).format(campuses.map(c => c.data.name)) : title + ' | Presence Church';
 const org = siteOrigin + '/#organisation';
 const locations = graph.filter(entity => entity['@type'] === 'Church').map(entity => ({'@id': entity['@id']}));
 const json = {'@context':'https://schema.org','@graph': [
@@ -48,16 +49,22 @@ const json = {'@context':'https://schema.org','@graph': [
   <script type="application/ld+json" set:html={JSON.stringify(json).replaceAll('<', '\\u003c')} />
 </head><body>
   <a class="skip" href="#main">Skip to content</a>
-  {compact && localCampus ? <header class="shell nav-bar"><Brand /><a class="pill dark" href={'/' + localCampus.id}>Visit campus <Arrow /></a></header> : <Nav />}
+  <Nav {campuses} visitCampus={compact ? localCampus : undefined} />
   <main id="main" tabindex="-1" set:html={content} />
   <PageShare url={canonical} title={fullTitle} />
   <footer class={compact ? 'py-6' : 'footer'}><div class="shell">
-    {compact ? <a class="inline-flex min-h-11 items-center text-sm underline" href="/privacy-policy">Privacy policy</a> : <>
-      <div class="footer-top"><Brand /><nav aria-label="Footer"><a href="/#locations">Our locations</a><a href={localCampus?.data.contactPath ?? '/goldcoast/visit'}>Contact</a><a href="/enewsletter">Email news</a>{prayerLinks.map(([label, href]) => <a {href}>{label}</a>)}</nav>
-        <div class="footer-social">{footerSocial.map(([name,url]) => <a href={url}>{name} <Arrow /></a>)}</div>
-      </div>
-      <div class="footer-bottom"><span>Presence Church</span><span>Gold Coast · Toowoomba · Philippines</span><a href="/privacy-policy">Privacy policy</a></div>
-    </>}
-    <DeveloperCredit />
+    <div class={compact ? 'footer-compact' : 'footer-top'}>
+      {!compact && <Brand />}
+      <nav aria-label="Footer">
+        {!compact && <><a href="/#locations">Our locations</a><a href={localCampus?.data.contactPath ?? '/goldcoast/visit'}>Contact</a><a href="/enewsletter">Email news</a></>}
+        {prayerLinks.map(([label, href]) => <a {href}>{label}</a>)}
+      </nav>
+      {!compact && <div class="footer-social">{footerSocial.map(([name,url]) => <a href={url}>{name} <Arrow /></a>)}</div>}
+    </div>
+    <div class="footer-bottom">
+      {!compact && <span>Presence Church</span>}
+      <nav aria-label="Campus locations">{campuses.map(c => <a href={pathOf(c)}>{c.data.name}</a>)}</nav>
+      <a href="/privacy-policy">Privacy policy</a>
+    </div>
   </div></footer>
 </body></html>

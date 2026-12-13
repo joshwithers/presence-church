@@ -26,7 +26,7 @@ async function readBody(request) {
   return new URLSearchParams(await new Blob(chunks).text());
 }
 
-function validate(fields, body) {
+function validate(fields, body, locationOptions) {
   const answers = [];
   let replyTo;
   let filled = false;
@@ -34,11 +34,12 @@ function validate(fields, body) {
     if (f.type === 'section') continue;
     const values = body.getAll(f.id).map(value => value.trim()).filter(Boolean);
     const label = f.label || f.options[0];
+    const options = f.id === 'location' ? locationOptions ?? [] : f.options;
     if (f.required && !values.length) return { error:'Please complete “' + label + '”.' };
     if (f.type !== 'checkbox' && values.length > 1) return { error:'Please enter one answer for “' + label + '”.' };
     for (const value of values) {
       if (value.length > (f.type === 'textarea' ? 6000 : 500) || (f.type !== 'textarea' && /[\r\n]/.test(value))) return { error:'Please check the entry for “' + label + '”.' };
-      if (f.options && !f.options.includes(value)) return { error:'Please select a listed option for “' + label + '”.' };
+      if (options && !options.includes(value)) return { error:'Please select a listed option for “' + label + '”.' };
       if (f.type === 'email') {
         if (!isEmail(value)) return {error:'Please enter a valid email address.'};
         replyTo ??= value;
@@ -94,7 +95,7 @@ export async function handleForm(request, env, now) {
   try { data = await readBody(request); }
   catch (err) { return respond(err instanceof RangeError ? 413 : 400,'The form could not be read. Please check your entries.'); }
   if (data.get('_website')) return respond(400,'Please use the form on the church website.');
-  const { error, answers, replyTo } = validate(form.fields,data);
+  const { error, answers, replyTo } = validate(form.fields,data,route.locationOptions);
   if (error) return respond(422,error);
   if (!preview) {
     let inboxes;

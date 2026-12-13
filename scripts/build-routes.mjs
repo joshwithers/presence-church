@@ -11,7 +11,7 @@ const markdownPages = {};
 const buildDate = new Date();
 const forms = {};
 const previewFiles = new Set();
-function inspect(node, path, window) {
+function inspect(node, path, window, formId) {
   const attrs = Object.fromEntries((node.attrs || []).map(a => [a.name,a.value]));
   if (attrs.property === 'og:image') {
     const candidates = attrs['data-image-candidates'] ? JSON.parse(decodeURIComponent(attrs['data-image-candidates'])) : [{ url: attrs.content }];
@@ -23,6 +23,7 @@ function inspect(node, path, window) {
   if (attrs['data-event-until']) window = { until:attrs['data-event-until'], zone:attrs['data-event-zone'] };
   if (node.tagName === 'form' && attrs.action?.startsWith('/forms/')) {
     const id = attrs.action.slice('/forms/'.length);
+    formId = id;
     if (!Object.hasOwn(definitions,id)) throw new Error('Unknown church form ' + id);
     if (forms[id] && (forms[id].until !== window?.until || forms[id].zone !== window?.zone)) {
       throw new Error('Inconsistent registration window for ' + id);
@@ -30,7 +31,12 @@ function inspect(node, path, window) {
     if (!forms[id] || path.includes('/events/')) forms[id] = { path, ...window,
       ...(definitions[id].welcome && { origin: siteOrigin }) };
   }
-  for (const child of node.childNodes || []) inspect(child, path, window);
+  // Validate campus choices in the Worker against the same published options visitors see.
+  if (formId && node.tagName === 'select' && attrs.name === 'location') {
+    forms[formId].locationOptions = node.childNodes.filter(child => child.tagName === 'option')
+      .map(option => option.attrs.find(a => a.name === 'value')?.value).filter(Boolean);
+  }
+  for (const child of node.childNodes || []) inspect(child, path, window, formId);
 }
 for await (const file of glob('**/*.html', {cwd: 'dist'})) {
   const html = new TextDecoder('utf-8', {fatal:true}).decode(await readFile('dist/' + file));

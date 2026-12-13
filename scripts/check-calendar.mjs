@@ -37,7 +37,8 @@ async function checkLocationLinks() {
   const nav = page => elements(page, 'nav').find(node => attribute(node, 'aria-label') === 'Events by location');
   const links = elements(nav(directory), 'a');
   const current = page => elements(nav(page), 'a').filter(node => attribute(node, 'aria-current') === 'page').map(textOf);
-  assert.deepEqual(links.map(textOf), ['All locations', 'Gold Coast', 'Toowoomba', 'Philippines']);
+  const footer = elements(directory, 'nav').find(n => attribute(n,'aria-label') === 'Campus locations');
+  assert.deepEqual(links.map(textOf), ['All locations', ...elements(footer,'a').map(textOf)]);
   assert.deepEqual(current(directory), ['All locations']);
   assert.equal(attribute(links[0], 'href'), '/events');
   assert.equal(elements(directory, 'form').filter(node => attribute(node, 'action') === '/events').length, 0);
@@ -62,9 +63,13 @@ async function checkLocationLinks() {
       assert.equal((await worker.fetch(href, {method:'HEAD'})).status, 200, href);
     }
     const local = await worker.fetch('/' + campus + '/events', { headers: { 'X-Test-Now': now } });
+    const filteredCards = eventCards(filtered);
+    if (local.status === 404) {
+      assert.equal(filteredCards.length, 0, 'Campus events need a local events page');
+      continue;
+    }
     assert.equal(local.status, 200);
     const localCards = eventCards(parse(await local.text()));
-    const filteredCards = eventCards(filtered);
     const paths = localCards.map(card => attribute(card, 'href'));
     assert.deepEqual(filteredCards.map(card => attribute(card, 'href')), paths);
     for (const card of [...filteredCards, ...localCards, ...eventCards(directory).filter(card => paths.includes(attribute(card, 'href')))]) {
@@ -158,7 +163,7 @@ async function checkCampusLinks() {
     const page = parse(await response.text());
     const prayerNav = elements(page, 'nav').find(n => attribute(n,'aria-label') === 'Prayer and praise');
     assert.deepEqual(elements(prayerNav,'a').map(link => attribute(link,'href')), ['/prayer-requests','/praise-reports']);
-    const panels = elements(page, 'details');
+    const panels = elements(elements(page, 'main')[0], 'details');
     assert.deepEqual(panels.slice(0, 2).map(panel => attribute(panel, 'id')), ['connect', 'giving']);
     assert.equal(attribute(elements(panels[0], 'form')[0], 'action'), '/forms/connect-' + campus);
     assert.equal(attribute(panels[1], 'open'), undefined);
@@ -168,8 +173,10 @@ async function checkCampusLinks() {
       const before = new Date(lastSecond).toISOString();
       const after = new Date(lastSecond + 1000).toISOString();
       for (const url of [path, path + '.md']) {
-        assert((await getAt(url, before)).includes(label), url);
-        assert(!(await getAt(url, after, {headers:{'If-None-Match':'*'}})).includes(label), url);
+        const hasPanel = content => url.endsWith('.md') ? content.includes(label)
+          : elements(parse(content), 'summary').some(item => textOf(item).trim() === label);
+        assert(hasPanel(await getAt(url, before)), url);
+        assert(!hasPanel(await getAt(url, after, {headers:{'If-None-Match':'*'}})), url);
       }
       for (const story of elements(panel, 'article')) {
         const title = textOf(elements(story, 'h2')[0]).trim();

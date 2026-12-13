@@ -1,0 +1,5 @@
+---
+import { campusGivingLinks, getCampuses } from '@/lib/site';
+const links = await campusGivingLinks(await getCampuses());
+---
+{links.map(([label, href]) => <p><a {href}>{label}</a></p>)}

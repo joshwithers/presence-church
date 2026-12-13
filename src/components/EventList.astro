@@ -1,14 +1,13 @@
 ---
-import { getCollection } from 'astro:content';
 import EventCard from './lexington/gerstner/sections/events/EventCard.astro';
 import Text from './lexington/gerstner/fundations/elements/Text.astro';
 import EventWindow from './EventWindow.astro';
 import { calendarEvents } from '@/lib/events';
-import { byOrder } from '@/lib/site';
+import { getCampuses } from '@/lib/site';
 
 const { campus, filterable = false } = Astro.props as { campus?: string; filterable?: boolean };
 const events = await calendarEvents(campus);
-const locations = filterable ? (await getCollection('locations')).sort(byOrder) : [];
+const locations = filterable ? await getCampuses() : [];
 ---
 {filterable && <nav class="event-locations" aria-label="Events by location" data-static-location-nav data-locations={locations.map(location => location.id).join(' ')}>
   <Text tag="a" variant="displaySM" href="/events" aria-current="page" data-location="">All locations</Text>

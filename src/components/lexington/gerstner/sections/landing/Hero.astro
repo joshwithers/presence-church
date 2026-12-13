@@ -6,12 +6,15 @@ import BrandedImage from '../../fundations/elements/BrandedImage.astro';
 import { photo } from '@/lib/photos';
 import type { Campus } from '@/lib/site';
 const { campuses } = Astro.props as { campuses: Campus[] };
+const regions = new Intl.DisplayNames('en-AU', {type:'region'});
+const countries = new Intl.ListFormat('en-AU', {style:'short'}).format(
+  Array.from(new Set(campuses.map(c => c.data.country)), code => regions.of(code) ?? code));
 const strip = ['hands-raised','coastline','guitar'].map(photo);
 ---
 <section aria-labelledby="welcome">
   <Wrapper variant="standard" class="home-poster">
     <div class="poster-heading">
-      <div class="poster-meta"><span class="meta">Welcome to</span><span class="meta">Australia &amp; Philippines</span></div>
+      <div class="poster-meta"><span class="meta">Welcome to</span><span class="meta">{countries}</span></div>
       <div class="masthead-lockup"><Text tag="h1" id="welcome" variant="display4XL" class="poster-word">Presence<span class="sr-only"> Church</span></Text><a class="poster-marker" href="#locations" aria-label="Explore our locations"><Arrow direction="down-right" /></a></div>
     </div>
     <div class="poster-strip">

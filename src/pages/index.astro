@@ -3,10 +3,9 @@ import Base from '@/layouts/Base.astro';
 import Hero from '@/components/lexington/gerstner/sections/landing/Hero.astro';
 import Campus from '@/components/lexington/gerstner/sections/about/Campus.astro';
 import Visit from '@/components/lexington/gerstner/sections/about/Visit.astro';
-import { getCollection } from 'astro:content';
-import { byOrder, churchSchema } from '@/lib/site';
-const campuses = (await getCollection('locations')).sort(byOrder);
+import { getCampuses, churchSchema } from '@/lib/site';
+const campuses = await getCampuses();
 ---
-<Base path="/" title="Presence Church" description="Welcome to Presence Church. Find your local campus on the Gold Coast, in Toowoomba or in the Philippines, plan your Sunday visit and discover your next step." graph={campuses.map(churchSchema)}>
+<Base path="/" title="Presence Church" description="Find your local Presence Church campus, plan your Sunday visit and discover your next step." graph={campuses.map(churchSchema)}>
   <Hero {campuses} /><Campus {campuses} /><Visit />
 </Base>

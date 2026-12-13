@@ -10,7 +10,7 @@ for (const [id, form] of Object.entries(definitions)) {
 }
 
 const location = { id: 'location', type: 'select', label: 'Which location do you attend?', required: true,
-  options: ['Gold Coast', 'Toowoomba', 'Philippines', 'Online or visiting from elsewhere'] };
+  options: ['Online or visiting from elsewhere'] };
 const combined = definitions['prayer-requestpraise-report'];
 for (const id of ['prayer-requestpraise-report', 'prayerapp']) {
   forms[id] = { ...definitions[id], fields: [location, ...definitions[id].fields] };

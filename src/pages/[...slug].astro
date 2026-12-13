@@ -6,7 +6,7 @@ import Base from '@/layouts/Base.astro';
 import Header from '@/components/lexington/gerstner/sections/visit/Header.astro';
 import Questions from '@/components/lexington/gerstner/sections/admissions/Questions.astro';
 import Visit from '@/components/lexington/gerstner/sections/about/Visit.astro';
-import { churchSchema, directions, sections } from '@/lib/site';
+import { churchSchema, directions, getCampuses, getSections } from '@/lib/site';
 import { allEntries, nameOf, pathOf } from '@/lib/entries';
 import { photo } from '@/lib/photos';
 import ChurchForm from '@/components/ChurchForm.astro';
@@ -61,7 +61,7 @@ const { Content, headings } = await render(entry);
 const components = { ChurchForm, Photo, Newsletter, Gallery, Disc, YouTube, PayPal, Instagram, EventLink, EventList, CampusCalendar, CollectionList, CampusContact };
 const outline = event ? [] : headings.filter(h => h.depth === 2).slice(0,7);
 const related = ancestors.length ? [...ancestors].reverse().map(({label,href}) => [label,href])
-  : sections.find(s => s.title === section)?.links.filter(l => l[1] !== path).slice(0,4)
+  : (await getSections(await getCampuses())).find(s => s.title === section)?.links.filter(l => l[1] !== path).slice(0,4)
   ?? [['Our locations','/#locations'], ['Your next step','/next'], ['Contact us','/send-us-an-email']];
 const eventDate = event && new Intl.DateTimeFormat('en-AU', { dateStyle:'full', timeZone:'UTC' })
   .format(new Date(event.data.startsOn + 'T12:00:00Z'));

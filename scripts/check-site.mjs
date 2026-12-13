@@ -12,6 +12,8 @@ const pages = new Map();
 const targets = [];
 const titles = new Set();
 const files = new Set();
+const campusPaths = [];
+const footerLocations = new Map();
 
 async function inventory(directory) {
   for (const item of await readdir(directory, { withFileTypes: true })) {
@@ -43,6 +45,16 @@ await inventory(root);
 for (const file of [...files].filter(f => f.endsWith('.html'))) {
   const route = file === '/index.html' ? '/' : file.slice(0, -5);
   const nodes = elements(parse(await readFile(path.join(root, file), 'utf8')));
+  const navLinks = label => {
+    const nav = nodes.find(n => n.name === 'nav' && n.attr['aria-label'] === label);
+    assert(nav, route + ' is missing its ' + label + ' navigation');
+    return elements({childNodes:nav.children}).filter(n => n.name === 'a').map(n => n.attr.href);
+  };
+  footerLocations.set(route, navLinks('Campus locations'));
+  for (const label of ['Primary','Site directory','Footer']) {
+    const links = navLinks(label);
+    for (const href of ['/prayer-requests','/praise-reports']) assert(links.includes(href), route + ' ' + label + ' needs ' + href);
+  }
   assert.equal(nodes.filter(n => n.name === 'h1').length, 1, route + ' needs one main heading');
   const title = nodes.find(n => n.name === 'title')?.children[0]?.value;
   assert(title && !titles.has(title), 'Missing or repeated title on ' + route);
@@ -79,8 +91,8 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
   if (route !== '/404') assert(agentIndex.includes('](' + origin + mdPath + ')'), 'Unlisted Markdown: ' + mdPath);
   const schema = JSON.parse(nodes.find(n => n.attr.type === 'application/ld+json').children[0].value)['@graph'];
   const churches = schema.filter(n => n['@type'] === 'Church');
-  if (route === '/') assert.equal(churches.length, 3);
-  if (['/goldcoast','/toowoomba','/philippines'].includes(route)) assert.equal(churches.length, 1);
+  if (route === '/') campusPaths.push(...churches.map(c => new URL(c.url).pathname));
+  else if (churches.length) assert.deepEqual(churches.map(c => new URL(c.url).pathname), [route]);
   if (route === '/toowoomba' || route === '/') {
     const campus = churches.find(c => c.url === origin + '/toowoomba');
     const profiles = ['https://www.facebook.com/presencetoowoomba/', 'https://www.instagram.com/presencetoowoomba/', 'https://www.youtube.com/c/FaithlifeChurch'];
@@ -115,6 +127,8 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
   }
   pages.set(route, ids);
 }
+assert(campusPaths.length, 'The home page needs its campus directory');
+for (const [route, links] of footerLocations) assert.deepEqual(links, campusPaths, route + ' campus links');
 for (const [id, form] of Object.entries(forms)) {
   for (const step of form.welcome?.steps || []) targets.push(['/' + id.slice('connect-'.length) + '/links', step.path]);
 }
@@ -129,4 +143,4 @@ for (const [, target] of redirects) if (target.startsWith('/')) assert(pages.has
 const sitemap = await readFile(path.join(root, 'sitemap.xml'), 'utf8');
 for (const route of pages.keys()) if (route !== '/404') assert(sitemap.includes('<loc>' + origin + route + '</loc>'), 'Missing sitemap entry ' + route);
 for (const file of files) assert((await stat(path.join(root,file))).size <= 25 * 1024 * 1024, 'Asset exceeds Worker limit: ' + file);
-console.log('Verified ' + pages.size + ' HTML pages and their UTF-8 Markdown counterparts, ' + targets.length + ' link and asset references, ' + redirects.size + ' redirects and three church locations.');
+console.log('Verified ' + pages.size + ' HTML pages and their UTF-8 Markdown counterparts, ' + targets.length + ' link and asset references, ' + redirects.size + ' redirects and ' + campusPaths.length + ' church locations.');

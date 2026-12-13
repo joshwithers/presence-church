@@ -10,7 +10,7 @@ export async function GET() {
   const lines = [
     '# Presence Church',
     '',
-    '> Sunday services, visiting information and church life on the Gold Coast, in Toowoomba and in the Philippines.',
+    '> Sunday services, visiting information and church life at each Presence Church campus.',
     '',
     'Append .md to a page path, or request the page with Accept: text/markdown. The events calendar accepts the same campus filter in either format.',
     '',
