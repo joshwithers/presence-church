@@ -1,0 +1,188 @@
+@import 'tailwindcss' source(none);
+@import '@/components/lexington/gerstner/tokens.css';
+@source "./pages";
+@source "../../src/components/lexington/gerstner/fundations";
+:root {
+  font-family: var(--font-sans);
+  color: var(--color-foreground);
+  background: var(--color-background);
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+.skip {
+  position: absolute;
+  top: 0;
+  left: 1rem;
+  transform: translateY(-120%);
+}
+.skip:focus {
+  transform: none;
+}
+.bar,
+.toolbar,
+.brand,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.bar {
+  justify-content: space-between;
+  min-height: 5rem;
+}
+.toolbar {
+  flex-wrap: wrap;
+}
+.brand {
+  gap: 0.5rem;
+}
+.brand svg {
+  width: 2.5rem;
+  height: auto;
+}
+.brand-wordmark {
+  font: 900 1.2rem/0.9 var(--font-wordmark);
+  letter-spacing: 0.085em;
+  -webkit-text-stroke: 0.07em currentColor;
+}
+.brand-wordmark > span {
+  display: block;
+}
+.layout {
+  display: grid;
+  gap: 2rem;
+}
+.intro h1 {
+  overflow-wrap: anywhere;
+}
+.workspace {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.workspace form,
+.workspace fieldset,
+.edit-row,
+.workspace dl,
+.workspace details[open] {
+  display: grid;
+  gap: 1rem;
+}
+.workspace
+  :where(h2, fieldset, details, ul, dl, form, .toolbar)
+  + :where(h2, fieldset, details, ul, dl, form, .toolbar, p, button) {
+  margin-top: 1.5rem;
+}
+label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+input:not([type='checkbox']),
+select,
+textarea {
+  width: 100%;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--color-foreground);
+  font: inherit;
+  background: var(--color-background);
+}
+textarea {
+  resize: vertical;
+}
+.check {
+  width: fit-content;
+  align-self: center;
+}
+.check input {
+  width: 1rem;
+  height: 1rem;
+}
+button,
+a,
+summary {
+  cursor: pointer;
+}
+button,
+a:not(.brand),
+summary {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+button {
+  width: fit-content;
+  min-height: 2.5rem;
+}
+button:disabled {
+  opacity: 0.55;
+}
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  padding: 0.65rem 1.25rem;
+  text-decoration: none !important;
+}
+.rows {
+  list-style: none;
+  padding: 0;
+}
+.rows li {
+  padding: 0.5rem 0;
+}
+.rows a {
+  display: inline-block;
+}
+#back a {
+  display: block;
+  margin-top: 1rem;
+}
+#status:not(:empty) {
+  margin-block: 0 1rem;
+}
+legend {
+  font-size: 1.25rem;
+  font-weight: 500;
+  padding-block: 0.5rem;
+}
+.edit-row legend,
+dt {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+dd,
+.message-body {
+  white-space: pre-wrap;
+}
+.pair {
+  display: grid;
+  gap: 1rem;
+}
+.edit-row,
+.workspace details {
+  padding-block: 1rem;
+}
+@media (min-width: 48rem) {
+  .layout {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .intro {
+    grid-column: span 5;
+  }
+  .workspace {
+    grid-column: 7 / span 6;
+  }
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+}

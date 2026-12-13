@@ -1,7 +1,8 @@
 ---
+import SiteForm from './SiteForm.astro';
 import questions from '@/data/disc.json';
 ---
-<form id="disc-assessment">
+<SiteForm name="disc-assessment" id="disc-assessment" button="Send my results">
   <p>Choose a score for each statement. 1 = Never, 2 = Rarely, 3 = Sometimes, 4 = Often, 5 = Always.</p>
   {Object.entries(questions).map(([group, items]) => <section class="disc-group" data-group={group}>
     <h2>{group} <small>Total <output>0</output></small></h2>
@@ -10,28 +11,18 @@ import questions from '@/data/disc.json';
     </div></fieldset>)}
   </section>)}
   <label>Your name (optional)<input type="text" name="person" autocomplete="name" /></label>
-  <button class="pill dark" type="submit">Email my results</button>
-  <p role="status"></p>
-</form>
+</SiteForm>
 <script>
   const form = document.querySelector<HTMLFormElement>('#disc-assessment');
   if (form) {
     const groups = Array.from(form.querySelectorAll<HTMLElement>('[data-group]'));
     function updateTotals() {
-      return groups.map(group => {
+      groups.forEach(group => {
         const total = Array.from(group.querySelectorAll<HTMLInputElement>(':checked')).reduce((sum, radio) => sum + Number(radio.value), 0);
         group.querySelector('output')!.value = String(total);
-        return group.dataset.group + ' Total: ' + total;
       });
     }
     form.addEventListener('change', updateTotals);
-    form.addEventListener('submit', event => {
-      event.preventDefault();
-      const name = String(new FormData(form).get('person') || '').trim() || 'Anonymous';
-      const subject = 'DISC Assessment Results – ' + name;
-      const body = ['DISC Personality Assessment Results', '', 'Name: ' + name, '', ...updateTotals(), '', 'Submitted via Presence Church website'].join('\n');
-      location.href = 'mailto:info@presence.org.au?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-      form.querySelector('[role=status]')!.textContent = 'Opening your email app…';
-    });
+    form.addEventListener('reset', () => queueMicrotask(updateTotals));
   }
 </script>

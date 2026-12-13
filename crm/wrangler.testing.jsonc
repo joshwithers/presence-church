@@ -1,0 +1,50 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "presence-forms-test",
+  "main": "index.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "vars": {
+    "CRM_ORIGIN": "https://presence-forms-test.withersco.workers.dev",
+    "SITE_ORIGIN": "https://presence-church-demo.withersco.workers.dev",
+    "FORM_MODE": "testing"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "presence-forms-test",
+      "migrations_dir": "migrations",
+      "database_id": "6fd623d4-1283-4062-83b7-5184a5361b94"
+    }
+  ],
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "ratelimits": [
+    {
+      "name": "FORM_LIMIT",
+      "namespace_id": "1003",
+      "simple": {
+        "limit": 12,
+        "period": 60
+      }
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "*/5 * * * *"
+    ]
+  },
+  "account_id": "60ef6bd2c48d5beb6fd6a093cff863cf"
+}

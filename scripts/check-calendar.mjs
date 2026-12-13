@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { parse } from 'parse5';
+import routes from '../.astro/form-routes.json' with {type:'json'};
 import { unstable_dev } from 'wrangler';
+
+const formAction = id => routes[id].crmOrigin ? routes[id].crmOrigin + '/f/' + id : '/forms/' + id;
 
 const worker = await unstable_dev('scripts/fixtures/calendar-worker.mjs', {
   config: 'wrangler.jsonc', local: true, port: 0, inspectorPort: 0, logLevel: 'error',
@@ -165,7 +168,7 @@ async function checkCampusLinks() {
     assert.deepEqual(elements(prayerNav,'a').map(link => attribute(link,'href')), ['/prayer-requests','/praise-reports']);
     const panels = elements(elements(page, 'main')[0], 'details');
     assert.deepEqual(panels.slice(0, 2).map(panel => attribute(panel, 'id')), ['connect', 'giving']);
-    assert.equal(attribute(elements(panels[0], 'form')[0], 'action'), '/forms/connect-' + campus);
+    assert.equal(attribute(elements(panels[0], 'form')[0], 'action'), formAction('connect-' + campus));
     assert.equal(attribute(panels[1], 'open'), undefined);
     for (const panel of panels.filter(node => attribute(node, 'data-event-until'))) {
       const label = textOf(elements(panel, 'summary')[0]).trim();
@@ -225,8 +228,8 @@ try {
     assert(!(await getAt(path, after)).includes('href="' + detail + '"'), path);
   }
   const mission = '/philippines/events/mission-trip-2027';
-  assert.match(await getAt(mission, '2027-02-26T15:59:59Z'), /action="\/forms\/missions"/);
-  assert.doesNotMatch(await getAt(mission, '2027-02-26T16:00:00Z'), /action="\/forms\/missions"/);
+  assert((await getAt(mission, '2027-02-26T15:59:59Z')).includes('action="' + formAction('missions') + '"'));
+  assert(!(await getAt(mission, '2027-02-26T16:00:00Z')).includes('action="' + formAction('missions') + '"'));
   const directory = await getAt('/events', '2027-02-27T00:00:00Z');
   assert.doesNotMatch(directory, /class="group event-card/);
   assert.match(directory, /There are no upcoming events listed/);

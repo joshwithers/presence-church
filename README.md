@@ -16,6 +16,12 @@ For a new event, give your agent the campus, title, date, time, venue, descripti
 
 Every built HTML page has a UTF-8 Markdown file beside it. For example, `/toowoomba.md` is the text version of `/toowoomba`. The homepage is `/index.md`. The [agent directory](https://presence-church-demo.withersco.workers.dev/llms.txt) lists the published pages. The Worker also responds to `Accept: text/markdown` on a page URL. Calendar filters and campus-local expiry apply to both formats. Edit the source files below and rebuild to update them.
 
+## Form management
+
+The [forms CRM guide](crm/README.md) covers staff sign-in, building forms, connecting HTML endpoints, individual entries, CSV downloads, email rules and the church-owned subdomain rollout. The [endpoint directory](crm/ENDPOINTS.md) includes every website form and its POST URL.
+
+The hosted demo uses a [testing CRM](https://presence-forms-test.withersco.workers.dev/) and a separate database. Use fictitious entries there. The demo deployment builds with `npm run build:testing`, and routes submission email to the designated testers.
+
 ## Content
 
 - Each campus has a permanent QR destination at `/<campus>/links`. Edit the extra links in `src/content/links/`. The Gold Coast page also accepts the old `/inservice` address. Connect sends the local team the visitor’s details and emails the visitor their chosen next steps, copying info@presence.org.au. Each campus links to the church-wide prayer request and praise report forms. Giving displays the campus giving page, or the campus contact when no giving page is configured. The print QR images for [Gold Coast](public/qr/goldcoast.png), [Toowoomba](public/qr/toowoomba.png) and [the Philippines](public/qr/philippines.png) point to the production domain. Check the destinations after the domain switch before putting them on display.
@@ -27,7 +33,7 @@ Every built HTML page has a UTF-8 Markdown file beside it. For example, `/toowoo
 - Each build checks the public Instagram profile for each campus and picks up to six posts in the order Instagram displays them. It downloads new thumbnails and serves them from the church site. The gallery heading opens the campus profile, and each photo opens its original post. No Instagram account setup is needed for this build step. If Instagram is unavailable, the build uses its cached gallery or the photos checked into the repository. [Build and daily refresh options](LAUNCH.md#5--agent-checks-the-campus-instagram-galleries)
 - Edit service times, addresses, contact details and map coordinates in `src/content/locations/`. Write the visitor welcome, beliefs, service style and arrival guidance in the body of each location’s MDX file. The same entries populate the homepage, campus pages and Church structured data.
 - Navigation lives in `src/lib/site.ts`. Legacy redirects live in `public/_redirects`.
-- The native church forms use `src/data/forms.json` for fields, choices and inbox groups. The Worker validates submissions and sends through Cloudflare Email Service in production. The demo accepts sample input without sending or storing it. Mailchimp newsletter lists, Tithely funds and the Toowoomba PayPal destination have their own integrations.
+- The native church forms use `src/data/forms.json` for fields, choices and inbox groups. The Worker validates submissions and sends through Cloudflare Email Service in production. The hosted demo saves sample entries to its testing CRM and sends notifications to the designated testers. The standalone preview validates sample input locally. Mailchimp newsletter lists, Tithely funds and the Toowoomba PayPal destination have their own integrations.
 - Gerstner components and tokens are in `src/components/lexington/`. Switzer is self-hosted and its licence is in `public/fonts/FFL.txt`.
 
 ## Development and release

@@ -1,0 +1,132 @@
+---
+import { crmOrigin, turnstileSiteKey, siteFormAction, testingForms } from '../../site.config.mjs';
+import definitions from '@/data/forms.mjs';
+import Arrow from '@/components/lexington/gerstner/fundations/icons/Arrow.astro';
+interface Props { name:string; id?:string; class?:string; button?:string }
+const { name,id,class:className,button } = Astro.props;
+const form = definitions[name];
+---
+<form class={className} id={id} data-church-form={name} data-handoff={form.handoff ? true : undefined}
+  action={siteFormAction(name)} method="post" aria-label={form.label}>
+  {testingForms && <p>Test form. Use fictitious details. The demo team can view your entry.</p>}
+  <slot />
+  <div hidden><label>Leave this field empty<input name="_website" tabindex="-1" autocomplete="off" /></label></div>
+  {crmOrigin && <div class="church-verification" data-sitekey={turnstileSiteKey} data-form-id={name}></div>}
+  {crmOrigin && <noscript>Enable JavaScript to complete the spam protection check.</noscript>}
+  <button class="pill dark" type="submit">{button || form.label} <Arrow direction="right" /></button>
+  <p class="form-status" role="status" aria-live="polite" tabindex="-1"></p>
+</form>
+<script>
+  type WidgetOptions = {
+    sitekey: string;
+    action: string;
+    cData: string;
+    callback: () => void;
+    'error-callback': () => void;
+  };
+  type Turnstile = { render: (element: HTMLElement, options: WidgetOptions) => string; reset: (id: string) => void };
+  const widgetIds = new WeakMap<HTMLFormElement, string>();
+  const win = window as Window & { turnstile?: Turnstile; presenceWidgetsReady?: () => void };
+  const slots = document.querySelectorAll<HTMLElement>('.church-verification');
+  const loadError = 'Spam protection could not load. Please refresh the page and try again.';
+  const incomplete = 'Complete the spam protection check and try again.';
+  function showWidgetError(slot: HTMLElement) {
+    slot.closest('form')!.querySelector<HTMLElement>('.form-status')!.textContent = loadError;
+  }
+  if (slots.length) {
+    win.presenceWidgetsReady = async () => {
+      let sitekey = slots[0].dataset.sitekey;
+      if (!sitekey) {
+        try {
+          const response = await fetch(new URL('/widget-key', slots[0].closest('form')!.action), {
+            credentials: 'omit', signal: AbortSignal.timeout(10000),
+          });
+          if (!response.ok) throw new Error();
+          sitekey = (await response.json()).sitekey;
+          if (!sitekey) throw new Error();
+        } catch {
+          slots.forEach(showWidgetError);
+          return;
+        }
+      }
+      for (const slot of slots) {
+        const form = slot.closest('form')!;
+        const status = form.querySelector<HTMLElement>('.form-status')!;
+        try {
+          widgetIds.set(form, win.turnstile!.render(slot, {
+            sitekey, action: 'church_form', cData: slot.dataset.formId!,
+            callback: () => {
+              if (status.textContent === incomplete || status.textContent === loadError) status.textContent = '';
+            },
+            'error-callback': () => showWidgetError(slot),
+          }));
+        } catch {
+          showWidgetError(slot);
+        }
+      }
+    };
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=presenceWidgetsReady';
+    script.async = true;
+    script.onerror = () => slots.forEach(showWidgetError);
+    document.head.append(script);
+  }
+
+  function answers(form: HTMLFormElement) {
+    const params = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) {
+      if (key !== 'cf-turnstile-response' && typeof value === 'string') params.append(key, value);
+    }
+    return params;
+  }
+  document.querySelectorAll<HTMLFormElement>('[data-church-form]').forEach(form => {
+    const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+    const status = form.querySelector<HTMLElement>('.form-status')!;
+    const slot = form.querySelector<HTMLElement>('.church-verification');
+    let lastAttempt: { fields: string; key: string } | undefined;
+    form.addEventListener('submit', async event => {
+      const token = new FormData(form).get('cf-turnstile-response');
+      if (slot && !token) {
+        event.preventDefault();
+        if (status.textContent !== loadError) status.textContent = incomplete;
+        status.focus();
+        return;
+      }
+      if (form.hasAttribute('data-handoff')) return;
+      event.preventDefault();
+      if (button.disabled) return;
+      button.disabled = true;
+      status.textContent = 'Sending…';
+      try {
+        const body = answers(form);
+        const fields = body.toString();
+        if (slot && typeof token === 'string') {
+          if (lastAttempt?.fields !== fields) lastAttempt = { fields, key: crypto.randomUUID() };
+          body.set('cf-turnstile-response', token);
+          body.set('_submission', lastAttempt.key);
+        }
+        const response = await fetch(form.action, {
+          method: 'POST', headers: { Accept: 'application/json' }, body, signal: AbortSignal.timeout(30000),
+        });
+        const result = await response.json();
+        if (typeof result?.message !== 'string' || !result.message.trim()) throw new Error();
+        status.textContent = result.message;
+        if (response.ok) {
+          lastAttempt = undefined;
+          if (answers(form).toString() === fields) form.reset();
+          else status.textContent += ' Your latest edits are still in the form.';
+        }
+      } catch {
+        status.textContent = 'We could not confirm delivery. Your details are still here. Please check your connection before trying again.';
+      } finally {
+        button.disabled = false;
+        const widget = widgetIds.get(form);
+        if (widget !== undefined) {
+          try { win.turnstile?.reset(widget); }
+          catch { status.textContent += ' Refresh the page before submitting again.'; }
+        }
+        if (document.activeElement === button || !form.contains(document.activeElement)) status.focus();
+      }
+    });
+  });
+</script>

@@ -3,7 +3,7 @@ import { compilePage } from './page-markdown.mjs';
 import { pageMarkdown } from '../worker/markdown.mjs';
 import { parse } from 'parse5';
 import sharpService from 'astro/assets/services/sharp';
-import { siteOrigin } from '../site.config.mjs';
+import { crmOrigin, productionCrmOrigin, siteOrigin } from '../site.config.mjs';
 import definitions from '../src/data/forms.mjs';
 
 const paths = [];
@@ -21,15 +21,17 @@ function inspect(node, path, window, formId) {
     }
   }
   if (attrs['data-event-until']) window = { until:attrs['data-event-until'], zone:attrs['data-event-zone'] };
-  if (node.tagName === 'form' && attrs.action?.startsWith('/forms/')) {
-    const id = attrs.action.slice('/forms/'.length);
+  if (node.tagName === 'form') {
+    const id = attrs['data-church-form'];
     formId = id;
-    if (!Object.hasOwn(definitions,id)) throw new Error('Unknown church form ' + id);
+    if (!Object.hasOwn(definitions,id)) throw new Error('Unregistered form on ' + path + ': ' + (id || attrs.id || attrs.action || '(missing action)'));
     if (forms[id] && (forms[id].until !== window?.until || forms[id].zone !== window?.zone)) {
       throw new Error('Inconsistent registration window for ' + id);
     }
-    if (!forms[id] || path.includes('/events/')) forms[id] = { path, ...window,
+    const form = forms[id] ??= {path, pages:[], ...window, ...(crmOrigin && {crmOrigin}),
       ...(definitions[id].welcome && { origin: siteOrigin }) };
+    if (path.includes('/events/')) form.path = path;
+    form.pages.push(path);
   }
   // Validate campus choices in the Worker against the same published options visitors see.
   if (formId && node.tagName === 'select' && attrs.name === 'location') {
@@ -59,6 +61,16 @@ for (const pathname of previewFiles) {
   await writeFile(source + '.jpg', data);
 }
 for (const id of Object.keys(definitions)) if (!forms[id]) throw new Error('Unrendered form: ' + id);
+const endpoints = Object.keys(forms).sort().map(id => {
+  const {pages} = forms[id];
+  return '| ' + definitions[id].label + ' | ' + pages.sort().map(page => '`' + page + '`').join(', ') +
+    ' | `' + productionCrmOrigin + '/f/' + id + '` |';
+});
+const inventory = ['# Website form endpoints', '',
+  'Each row lists a registered form, the site pages that display it and its production POST endpoint. The hosted demo uses the same paths on `https://presence-forms-test.withersco.workers.dev`. The standalone preview handles these IDs at `/forms/{id}`.', '',
+  '| Form | Website pages | CRM endpoint |', '| --- | --- | --- |', ...endpoints, ''].join('\n');
+await writeFile('crm/ENDPOINTS.md',inventory);
+console.log('Registered ' + endpoints.length + ' website endpoints across ' + Object.values(forms).reduce((n,f) => n + f.pages.length,0) + ' form placements.');
 await writeFile('.astro/form-routes.json', JSON.stringify(forms) + '\n');
 await writeFile('.astro/calendar-routes.json', JSON.stringify(paths.sort()) + '\n');
 await writeFile('.astro/markdown-routes.json', JSON.stringify(markdownPages) + '\n');

@@ -1,14 +1,14 @@
 ---
-import Arrow from '@/components/lexington/gerstner/fundations/icons/Arrow.astro';
+import SiteForm from './SiteForm.astro';
 import definitions from '@/data/forms.mjs';
 import { getCampuses } from '@/lib/site';
 interface Field { id:string; label:string; type:'text'|'email'|'tel'|'date'|'number'|'select'|'checkbox'|'textarea'|'section'; required?:boolean; options?:string[]; help?:string; placeholder?:string; }
 const { name } = Astro.props as { name: keyof typeof definitions };
-const { label, fields } = definitions[name] as { label:string; fields:Field[] };
+const { fields } = definitions[name] as { label:string; fields:Field[] };
 const campusNames = fields.some(f => f.id === 'location') ? (await getCampuses()).map(c => c.data.name) : [];
 const prefix = 'form-' + name;
 ---
-<form class="church-form" id={prefix} action={'/forms/' + name} method="post" aria-label={label}>
+<SiteForm class="church-form" name={name} id={prefix}>
   {fields.map(f => {
     const id = prefix + '-' + f.id;
     const attrs = {id, name:f.id, required:f.required, 'aria-describedby': f.help ? id+'-help' : undefined};
@@ -25,32 +25,4 @@ const prefix = 'form-' + name;
           : <input {...attrs} type={f.type} maxlength={f.type === 'email' ? 254 : 500} placeholder={f.placeholder} autocomplete={f.type === 'email' ? 'email' : f.type === 'tel' ? 'tel' : f.id === 'first-name' ? 'given-name' : f.id === 'last-name' ? 'family-name' : f.id === 'name' ? 'name' : undefined} />}
       </div>;
   })}
-  <div hidden><label>Leave this field empty<input name="_website" tabindex="-1" autocomplete="off" /></label></div>
-  <button class="pill dark" type="submit">{label} <Arrow direction="right" /></button>
-  <p class="form-status" role="status" aria-live="polite" tabindex="-1"></p>
-</form>
-<script>
-  document.querySelectorAll<HTMLFormElement>('.church-form').forEach(form => {
-    const button = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
-    const status = form.querySelector<HTMLElement>('.form-status')!;
-    form.addEventListener('submit', async event => {
-      event.preventDefault();
-      if (button.disabled) return;
-      button.disabled = true;
-      status.textContent = 'Sending…';
-      try {
-        const body = new URLSearchParams();
-        for (const [key,value] of new FormData(form)) if (typeof value === 'string') body.append(key,value);
-        const response = await fetch(form.action, { method:'POST', headers:{Accept:'application/json'}, body });
-        const result = await response.json();
-        status.textContent = result.message;
-        if (response.ok) form.reset();
-      } catch {
-        status.textContent = 'We could not confirm delivery. Your details are still here. Please check your connection before trying again.';
-      } finally {
-        button.disabled = false;
-        status.focus();
-      }
-    });
-  });
-</script>
+</SiteForm>

@@ -7,7 +7,7 @@ import { shareQrPath } from '../src/lib/share.mjs';
 import { accounts } from '../src/lib/instagram-feed.mjs';
 
 const root = path.resolve('dist');
-import { siteOrigin as origin } from '../site.config.mjs';
+import { crmOrigin, turnstileSiteKey, siteOrigin as origin } from '../site.config.mjs';
 const redirects = new Map((await readFile(path.join(root, '_redirects'), 'utf8')).trim().split('\n').map(line => line.trim().split(/\s+/).slice(0, 2)));
 const pages = new Map();
 const targets = [];
@@ -148,8 +148,21 @@ for (const file of [...files].filter(f => f.endsWith('.html'))) {
     }
     if (n.name === 'img') assert('alt' in n.attr && n.attr.width && n.attr.height, 'Image needs alt text and dimensions on ' + route);
     for (const attr of ['href','src','poster','action']) {
-      if (attr === 'action' && n.attr.action?.startsWith('/forms/')) {
-        assert(n.name === 'form' && n.attr.method === 'post' && Object.hasOwn(forms,n.attr.action.slice(7)), 'Invalid native form on ' + route);
+      if (attr === 'action' && n.name === 'form') {
+        assert(n.name === 'form' && n.attr.method === 'post' && Object.hasOwn(forms,n.attr['data-church-form']) && n.attr.action === (crmOrigin ? crmOrigin + '/f/' : '/forms/') + n.attr['data-church-form'], 'Invalid native form on ' + route);
+        const definition = forms[n.attr['data-church-form']];
+        const controls = elements({childNodes:n.children});
+        assert(!controls.some(child => 'formaction' in child.attr || 'formmethod' in child.attr), 'Unregistered submit override on ' + route);
+        const names = controls.filter(child => ['input','textarea','select'].includes(child.name)).map(child => child.attr.name);
+        const expectedFields = (definition.inputFields || definition.fields).filter(field => field.type !== 'section');
+        const expectedNames = new Set([...expectedFields.map(field => field.id),'_website']);
+        if (definition.handoff?.trap) expectedNames.add(definition.handoff.trap);
+        assert.deepEqual(new Set(names),expectedNames,'Published fields differ from the endpoint on ' + route);
+        const widget = controls.find(child => 'data-form-id' in child.attr);
+        if (crmOrigin) {
+          assert.equal(widget?.attr['data-sitekey'],turnstileSiteKey);
+          assert.equal(widget?.attr['data-form-id'],n.attr['data-church-form']);
+        } else assert.equal(widget,undefined);
       } else if (n.attr[attr]) targets.push([route, n.attr[attr]]);
     }
     if (n.attr.srcset) for (const candidate of n.attr.srcset.split(',')) targets.push([route, candidate.trim().split(/\s+/)[0]]);

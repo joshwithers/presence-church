@@ -21,7 +21,8 @@ jobs:
           key: campus-instagram-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: campus-instagram-v1-
       - run: npm run check
-      - run: npm run build
+      - run: npm run build && node --test scripts/check-forms.mjs
+      - run: npm run build:testing
         env:
           INSTAGRAM_GOLDCOAST_TOKEN: ${{ secrets.INSTAGRAM_GOLDCOAST_TOKEN }}
           INSTAGRAM_TOOWOOMBA_TOKEN: ${{ secrets.INSTAGRAM_TOOWOOMBA_TOKEN }}
@@ -29,6 +30,7 @@ jobs:
       - run: npm test
       - run: npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker-check"
       - run: npx wrangler deploy --config wrangler.production.jsonc --dry-run --outdir "$RUNNER_TEMP/production-check"
+      - run: npx wrangler deploy --config crm/wrangler.jsonc --dry-run --outdir "$RUNNER_TEMP/crm-check"
       - uses: actions/upload-artifact@v4
         with:
           name: worker-demo
@@ -41,6 +43,8 @@ jobs:
             src/lib/share.mjs
             src/data/forms.json
             src/data/forms.mjs
+            src/data/disc.json
+            src/data/mailing-lists.json
             .astro/form-routes.json
             .astro/markdown-routes.json
             .astro/calendar-routes.json
