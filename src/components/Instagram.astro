@@ -5,31 +5,46 @@ import { Image } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import { photo } from '@/lib/photos';
 import { accounts, fetchInstagram } from '@/lib/instagram-feed.mjs';
-interface Props { campus: keyof typeof accounts; }
-const { campus } = Astro.props;
-const account = accounts[campus];
-const token = process.env[account.secret];
+type Props = { campus: keyof typeof accounts; username?: never } | { username: string; campus?: never };
+const { campus, username } = Astro.props;
+const account = campus ? accounts[campus] : undefined;
+const handle = account?.username ?? username;
+if (!handle || !/^[a-z0-9._]{1,30}$/i.test(handle)) throw new Error('Provide a campus Instagram username.');
+const token = account && process.env[account.secret];
 interface Post { src: ImageMetadata | string; alt: string; caption: string; href: string; embed?: string; }
-const posts: Post[] = token ? await fetchInstagram(account, token) : campus === 'goldcoast'
+const posts: Post[] = token && account ? await fetchInstagram(account, token) : campus === 'goldcoast'
   ? savedPosts.map(post => ({ ...post, ...photo(post.photo) })) : [];
-const profile = 'https://www.instagram.com/' + account.username + '/';
+const profile = 'https://www.instagram.com/' + handle + '/';
+const PostContainer = token ? 'div' : 'details';
 const sizes = { width: 480, height: 480, widths: [240,480] as number[], sizes: '(min-width: 768px) 220px, 45vw', fit: 'cover', format: 'webp', loading: 'lazy' } as const;
 const hasReels = posts.some(post => post.embed);
 ---
-{(posts.length > 0 || campus === 'goldcoast') && <div class="instagram-feed">
+<div class="instagram-feed">
   {campus !== 'goldcoast' && <h2>On Instagram</h2>}
-  {posts.length > 0 && <div class="gallery">{posts.map(post =>
+  {!token && <div class="instagram-profile">
+    <iframe src={profile + 'embed/'} title={'Recent Instagram posts from @' + handle}
+      loading="lazy" width="540" height="600"></iframe>
+  </div>}
+  <a href={profile}>See @{handle} on Instagram</a>
+  {posts.length > 0 && <PostContainer>
+    {!token && <summary>Earlier Gold Coast posts</summary>}
+    <div class="gallery">{posts.map(post =>
     <a href={post.href} data-reel={post.embed} class={post.embed ? 'reel-link' : undefined} aria-label={post.embed ? 'Play video: ' + post.alt : post.caption || post.alt}>
       {typeof post.src === 'string' ? <Image {...sizes} src={post.src} alt={post.alt} /> : <Image {...sizes} src={post.src} alt={post.alt} />}
       {post.embed && <span class="reel-play" aria-hidden="true"><Play /></span>}
-    </a>)}</div>}
-  <a href={profile}>See @{account.username} on Instagram</a>
+    </a>)}</div>
+  </PostContainer>}
   {hasReels && <dialog class="reel-dialog" aria-label="Presence Church Instagram video">
     <form method="dialog"><button class="pill dark" autofocus>Close video</button></form>
     <div class="reel-player"></div>
     <a class="reel-original">Watch on Instagram</a>
   </dialog>}
-</div>}
+</div>
+<style>
+  .instagram-profile { max-width: 540px; container-type: inline-size; }
+  /* Instagram lays out six thumbnails in two rows beneath the profile header. */
+  .instagram-profile iframe { display: block; width: 100%; height: calc(67cqi + 15rem); border: 0; }
+</style>
 <script>
   for (const feed of document.querySelectorAll('.instagram-feed')) {
     const dialog = feed.querySelector<HTMLDialogElement>('.reel-dialog');

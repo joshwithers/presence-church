@@ -10,7 +10,7 @@ You can paste this instruction into your agent:
 
 - [ ] Create a [Cloudflare account](https://dash.cloudflare.com/sign-up) with a church-controlled email and enable two-factor authentication. Create or use a [GitHub account](https://github.com/signup) the church controls. Give the agent the access it needs to the church’s repository, Cloudflare, the domain/DNS manager and Squarespace. Keep passwords and tokens in the providers’ secret stores. A private repository needs access for both Kent and Cloudflare’s GitHub app.
 - [ ] Choose who receives office enquiries, pastoral care and prayer requests, connect-group reports, business ministry enquiries, Toowoomba enquiries and Philippines enquiries. Confirm these privately. Choose a church-controlled mailbox for the delivery test.
-- [ ] Check service times, bank details, form consent text and all campus contacts. The Dan Bates poster and the summer timetable give different evening times for 17 January 2027. Replace the temporary Toowoomba exterior photo when the church has its own. Authorise each Instagram account if you want automatic galleries.
+- [ ] Check service times, bank details, form consent text and all campus contacts. The Dan Bates poster and the summer timetable give different evening times for 17 January 2027. Replace the temporary Toowoomba exterior photo when the church has its own. Confirm the public Instagram handle for each participating campus.
 - [ ] Choose who owns the site after launch, who gets failed-build alerts and when the public switch can happen.
 
 ## 2 · Agent takes a recoverable copy
@@ -39,10 +39,16 @@ You can paste this instruction into your agent:
 
 ## 5 · Agent connects Instagram
 
+- [ ] Check the Gold Coast and Toowoomba profile embeds in a logged-out browser and open a thumbnail from each. Instagram serves the recent posts directly. Both accounts must be public and allow embeds. Once the Philippines team confirms its handle, add `<Instagram username="campus_handle" />` to its location file and check it the same way.
+
+### Optional build-time gallery
+
+Follow the steps below if Presence wants to host its own thumbnails and refresh them on a schedule. The default profile embeds work independently of these settings.
+
 - [ ] Use a church-owned Meta app with **Instagram API with Instagram Login**. Each participating campus needs its own Business or Creator account. Request the read permission `instagram_business_basic`, authorise each account and obtain its long-lived user access token. In the Meta app dashboard, open Instagram → API setup with Instagram business login → Generate token for the campus. Dashboard tokens are valid for 60 days. Follow Meta’s access-level and app-review requirements for the accounts the app serves. [Meta setup](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/get-started)
 - [ ] Add `INSTAGRAM_GOLDCOAST_TOKEN` for `@presencechurchau` and `INSTAGRAM_TOOWOOMBA_TOKEN` for `@presencetoowoomba` as **Workers Builds secrets**. GitHub Actions accepts repository secrets of the same names for its demo build. Add each campus when it is ready. The next successful build fetches up to twelve recent posts and publishes local thumbnails. A configured account that fails authentication stops that release and the previous deployed site continues serving.
 - [ ] To refresh daily, create a Cloudflare Workers Builds deploy hook for the production branch. Store its URL as the GitHub Actions secret `PRESENCE_DEPLOY_HOOK`, then set the repository variable `INSTAGRAM_DAILY_REFRESH=true`. Run **Daily Instagram rebuild** manually once. Follow the build ID into Cloudflare, check it actually deployed and compare the campus gallery with its Instagram account. The scheduled run requests a rebuild at about 4:23 am Queensland time. [Cloudflare deploy hooks](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)
-- [ ] Assign a token owner and record the expiry dates. Refresh or reauthorise before expiry and replace the build secrets. The daily rebuild does not renew credentials. Until an account is connected, Gold Coast displays the saved gallery and Toowoomba links directly to its account. [Meta token refresh](https://developers.facebook.com/docs/instagram-platform/reference/refresh_access_token/)
+- [ ] Assign a token owner and record the expiry dates. Refresh or reauthorise before expiry and replace the build secrets. The daily rebuild does not renew credentials. [Meta token refresh](https://developers.facebook.com/docs/instagram-platform/reference/refresh_access_token/)
 
 ## 6 · Kent approves the public switch
 
