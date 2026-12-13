@@ -20,8 +20,9 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .nav-bar,.nav-actions,.primary-nav,.brand,.site-menu summary,.pill { display:flex; align-items:center; }
 .nav-bar { height:4.8rem; justify-content:space-between; gap:2rem; }
 .brand { gap:.5rem; width:fit-content; min-height:2.75rem; flex:none; font-size:1.25rem; }
+.brand-wordmark,.poster-word { font-family:var(--font-wordmark); font-weight:900; letter-spacing:.085em; -webkit-text-stroke:.07em currentColor; }
 /* Align Westmount’s visible capitals with the ink of the cross. */
-.brand-wordmark { font-family:var(--font-wordmark); font-weight:900; line-height:.9; letter-spacing:.085em; -webkit-text-stroke:.07em currentColor; transform:translateY(.06em); }
+.brand-wordmark { line-height:.9; transform:translateY(.06em); }
 .brand-wordmark>span { display:block; }
 .brand svg { width:1.8em; height:auto; flex:none; }
 .primary-nav { gap:clamp(1.25rem,3.4vw,4rem); font-size:.89rem; font-weight:500; }
@@ -44,7 +45,8 @@ summary::-webkit-details-marker { display:none; }
 .menu-grid a { display:inline-block; padding:.18rem 0; }
 .home-poster { padding-top:clamp(1.4rem,2.8vw,3rem); padding-bottom:clamp(2rem,3vw,4rem); }
 .poster-meta,.banner-meta { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; }
-.poster-word { font-size:clamp(3rem,18.61vw,18.62rem); font-weight:700; text-transform:uppercase; letter-spacing:-.075em; line-height:.83; margin-block:.035em .12em; margin-left:-.054em; }
+/* The eight tracked Westmount capitals occupy just under 4.8em. */
+.poster-word { font-size:calc((100cqi - var(--marker-size) - var(--marker-gap)) / 4.8); text-transform:uppercase; line-height:.95; margin-block:.12em .035em; }
 .poster-strip { display:grid; grid-template-columns:1.53fr .88fr 1fr; gap:clamp(.35rem,.8vw,.9rem); }
 .strip-photo { height:clamp(10rem,21vw,21rem); }
 .photo-0 img { object-position:50% 45%; } .photo-1 img {object-position:50% 46%;} .photo-2 img {object-position:48% 42%;}
@@ -123,7 +125,6 @@ summary::-webkit-details-marker { display:none; }
  .nav-bar {height:4rem;gap:.8rem;} .primary-nav {display:none;} .menu-panel {max-height:calc(100svh - 4rem);}
  .menu-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:1.65rem 1rem;} .menu-grid a {padding:.29rem 0;}
  .poster-meta .meta,.campus-shortcuts .meta {font-size:.64rem;}
- .poster-word {font-size:18.45vw;line-height:.95;margin-bottom:.08em;}
  .poster-caption {grid-template-columns:1fr;padding-top:1.1rem;gap:1.4rem;} .poster-intro {max-width:24ch;}
  .campus-shortcuts {justify-self:start;} .campus-shortcuts>div {gap:0 1.6rem;} .campus-shortcuts a {font-size:1.08rem;}
  .section-intro {display:block;} .section-intro .meta {margin-bottom:.7rem;}
@@ -142,8 +143,8 @@ summary::-webkit-details-marker { display:none; }
  .visit-link svg {display:none;}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after {scroll-behavior:auto!important;transition-duration:0s!important;}}
-.masthead-lockup {display:flex;align-items:center;justify-content:space-between;gap:.3rem;}
-.poster-marker {width:clamp(2.35rem,9vw,9rem);aspect-ratio:1;display:grid;place-items:center;flex:none;background:#1835a1 url('/media/electric-field.webp') center/cover;color:white;}
+.masthead-lockup {--marker-size:clamp(2.35rem,9vw,9rem);--marker-gap:.3rem;container-type:inline-size;display:flex;align-items:center;justify-content:space-between;gap:var(--marker-gap);}
+.poster-marker {width:var(--marker-size);aspect-ratio:1;display:grid;place-items:center;flex:none;background:#1835a1 url('/media/electric-field.webp') center/cover;color:white;}
 .poster-marker svg {width:40%;height:40%;transition:transform .2s;}
 .poster-marker:hover svg {transform:translate(.1em,.1em);}
 .visit-banner {background:#101938 url('/media/electric-field.webp') center/cover;}

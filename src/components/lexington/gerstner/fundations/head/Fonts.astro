@@ -7,6 +7,13 @@ import { Font } from 'astro:assets';
 <link rel="preload" href="/fonts/switzer-500.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="/fonts/switzer-700.woff2" as="font" type="font/woff2" crossorigin />
 <style is:inline>
+  /* Match the width of PRESENCE while the brand font loads. */
+  @font-face {
+    font-family: "Westmount fallback";
+    src: local("Arial Bold"), local("Roboto Bold"), url("/fonts/switzer-700.woff2") format("woff2");
+    font-weight: 900;
+    size-adjust: 74%;
+  }
   @font-face {
     font-family: "Switzer";
     src: url("/fonts/switzer-300.woff2") format("woff2");

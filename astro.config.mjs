@@ -11,6 +11,8 @@ export default defineConfig({
     cssVariable: '--font-wordmark',
     provider: fontProviders.local(),
     weights: [900],
+    fallbacks: ['Westmount fallback', 'sans-serif'],
+    optimizedFallbacks: false,
     options: {
       variants: [{ src: ['./src/assets/fonts/westmount-black.woff2'], weight: 900, style: 'normal' }],
     },
