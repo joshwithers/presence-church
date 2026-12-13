@@ -24,8 +24,8 @@ here should be indistinguishable from the existing pages.
 
 ## Typography
 
-One font: **Switzer** (self-hosted in `public/fonts`: 300, 400, 500, 700) as `font-sans`, loaded in
-`fundations/head/Fonts.astro`. No second font, no serif, no mono.
+Use **Switzer** (self-hosted in `public/fonts` at 300, 400, 500 and 700) for headings and body text.
+The “Presence Church” logo uses **Westmount Bold**, served locally by Astro’s `Font` component in `fundations/head/Fonts.astro`.
 
 Always use `Text` (`@/components/fundations/elements/Text.astro`). Variants:
 `display4XL`, `display3XL`, `display2XL`, `displayXL`, `displayLG`,
@@ -163,7 +163,7 @@ Don't:
 
 - Don't add rounded corners, shadows, gradients, dividers or grey panels.
 - Don't use hex values, Tailwind palettes or arbitrary values.
-- Don't use `mb-*`, sentence-case display headlines or a second font.
+- Don't use `mb-*`, sentence-case display headlines or additional typefaces.
 - Don't put outlines on image or portrait cards.
 - Don't inline a heading with raw classes when `Text` has a variant for it.
 

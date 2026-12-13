@@ -19,7 +19,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .site-header { position:relative; z-index:10; background:white; }
 .nav-bar,.nav-actions,.primary-nav,.brand,.site-menu summary,.pill { display:flex; align-items:center; }
 .nav-bar { height:4.8rem; justify-content:space-between; gap:2rem; }
-.brand { gap:.55rem; width:fit-content; font-size:1.25rem; font-weight:700; line-height:.81; letter-spacing:-.075em; }
+.brand { gap:.55rem; width:fit-content; font-family:var(--font-wordmark); font-size:1.25rem; font-weight:700; line-height:.81; letter-spacing:-.075em; }
 .brand>span>span { display:block; }
 .brand svg { width:2.2rem; height:2.25rem; }
 .primary-nav { gap:clamp(1.25rem,3.4vw,4rem); font-size:.89rem; font-weight:500; }
