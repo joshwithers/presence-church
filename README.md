@@ -36,6 +36,8 @@ Use the Node version in `.node-version`. Run `npm ci`, then `npm run dev`. Run `
 
 GitHub Actions builds and tests each push to main and saves the deployable `worker-demo` artifact, including the Worker entry point, calendar manifest and static assets. An authenticated local checkout can release it with `gh run download RUN_ID --name worker-demo --dir /tmp/presence-release-RUN_ID` and `npx wrangler deploy --config /tmp/presence-release-RUN_ID/wrangler.jsonc`. The Wrangler configuration targets the demo Worker on workers.dev.
 
+Check the three `campus-instagram` entries in the build log before publishing an Instagram update. Instagram sometimes withholds public previews from hosted build runners. If GitHub reports saved photos, run `npm run deploy` from a Mac that can load the public profiles. That command builds again and publishes the resulting site to the demo Worker.
+
 Public pages permit indexing. The church’s production configuration is `wrangler.production.jsonc`. A production build uses `PUBLIC_DEPLOYMENT=production npm run build`. The source website and its DNS are managed separately.
 
 ## Original site backup

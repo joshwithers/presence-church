@@ -61,7 +61,7 @@ test('publishes a complete public gallery, reuses photos and retains it after a 
   let codes = ['first', 'second'];
   const fetcher = async (url, options) => {
     calls.push(url);
-    assert.equal(options.redirect, 'error');
+    assert.equal(options.redirect, 'manual');
     if (url === 'https://www.instagram.com/example/embed/') return new Response(preview('example', codes));
     if (url.endsWith('/failed.jpg')) return new Response(null, { status: 429 });
     return new Response(image, { headers: { 'Content-Type': 'image/webp' } });
@@ -79,4 +79,7 @@ test('publishes a complete public gallery, reuses photos and retains it after a 
   await assert.rejects(refresh(), /HTTP 429/);
   assert.deepEqual(await cached('posts.json'), saved);
   assert.equal((await cached('first.webp')).toString('ascii', 8, 12), 'WEBP');
+  await assert.rejects(refreshCampus(root, 'example', 'example', async () =>
+    Response.redirect('https://www.instagram.com/accounts/login/')), /requires a login/);
+  assert.deepEqual(await cached('posts.json'), saved);
 });

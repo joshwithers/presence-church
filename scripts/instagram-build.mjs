@@ -27,7 +27,12 @@ export function publicPosts(html, username) {
 }
 
 async function download(url, fetcher) {
-  const response = await fetcher(url, { redirect: 'error', signal: AbortSignal.timeout(10000) });
+  const response = await fetcher(url, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+  if (response.status >= 300 && response.status < 400) {
+    const target = URL.parse(response.headers.get('location') || '', url);
+    const login = target?.hostname === 'www.instagram.com' && target.pathname.startsWith('/accounts/login');
+    throw new Error(login ? 'Instagram requires a login from this builder' : 'Instagram redirected this request (HTTP ' + response.status + ')');
+  }
   if (!response.ok) throw new Error('Instagram returned HTTP ' + response.status);
   return response;
 }
