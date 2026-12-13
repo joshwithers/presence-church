@@ -19,9 +19,10 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .site-header { position:relative; z-index:10; background:white; }
 .nav-bar,.nav-actions,.primary-nav,.brand,.site-menu summary,.pill { display:flex; align-items:center; }
 .nav-bar { height:4.8rem; justify-content:space-between; gap:2rem; }
-.brand { gap:.55rem; width:fit-content; font-family:var(--font-wordmark); font-size:1.25rem; font-weight:700; line-height:.81; letter-spacing:-.075em; }
-.brand>span>span { display:block; }
-.brand svg { width:2.2rem; height:2.25rem; }
+.brand { gap:.5rem; width:fit-content; min-height:2.75rem; flex:none; }
+.brand-wordmark { font-family:var(--font-wordmark); font-size:1.375rem; font-weight:900; line-height:.98; letter-spacing:.085em; -webkit-text-stroke:.07em currentColor; }
+.brand-wordmark>span { display:block; }
+.brand svg { width:2rem; height:2.125rem; flex:none; }
 .primary-nav { gap:clamp(1.25rem,3.4vw,4rem); font-size:.89rem; font-weight:500; }
 .nav-actions { gap:1rem; }
 .primary-nav a:hover,.footer a:hover,.article-nav a:hover,.menu-panel a:hover,.campus-shortcuts a:hover { text-decoration:underline; text-underline-offset:.25em; }
@@ -132,6 +133,11 @@ summary::-webkit-details-marker { display:none; }
  .footer-bottom {justify-content:flex-start;}
 }
 @media(max-width:390px){.nav-actions{gap:.6rem;}.visit-link{font-size:.76rem;gap:.4rem;padding:.6rem .85rem;}.campus-shortcuts>div{gap:0 1rem;}.poster-strip{grid-template-columns:1.35fr .8fr 1fr;}.strip-photo{height:8.5rem;}.gallery{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:360px){
+ .nav-bar,.nav-actions {gap:.4rem;}
+ .visit-link {padding-inline:.55rem;white-space:nowrap;}
+ .visit-link svg {display:none;}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after {scroll-behavior:auto!important;transition-duration:0s!important;}}
 .masthead-lockup {display:flex;align-items:center;justify-content:space-between;gap:.3rem;}
 .poster-marker {width:clamp(2.35rem,9vw,9rem);aspect-ratio:1;display:grid;place-items:center;flex:none;background:#1835a1 url('/media/electric-field.webp') center/cover;color:white;}

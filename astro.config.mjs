@@ -10,9 +10,9 @@ export default defineConfig({
     name: 'Westmount',
     cssVariable: '--font-wordmark',
     provider: fontProviders.local(),
-    weights: [700],
+    weights: [900],
     options: {
-      variants: [{ src: ['./src/assets/fonts/westmount-bold.woff2'], weight: 700, style: 'normal' }],
+      variants: [{ src: ['./src/assets/fonts/westmount-black.woff2'], weight: 900, style: 'normal' }],
     },
   }],
   image: { remotePatterns: imageHosts.map(hostname => ({ protocol: 'https', hostname })) },

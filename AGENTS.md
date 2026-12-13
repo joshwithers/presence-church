@@ -25,7 +25,7 @@ here should be indistinguishable from the existing pages.
 ## Typography
 
 Use **Switzer** (self-hosted in `public/fonts` at 300, 400, 500 and 700) for headings and body text.
-The “Presence Church” logo uses **Westmount Bold**, served locally by Astro’s `Font` component in `fundations/head/Fonts.astro`.
+The “Presence Church” logo uses **Westmount Black**, served locally by Astro’s `Font` component in `fundations/head/Fonts.astro`.
 
 Always use `Text` (`@/components/fundations/elements/Text.astro`). Variants:
 `display4XL`, `display3XL`, `display2XL`, `displayXL`, `displayLG`,
